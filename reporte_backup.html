@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head><link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta charset="UTF-8">
+  <title>Caimed - Reporte</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <!-- Recharts -->
+  <script src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+  <!-- Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <script src="firebase-service.js"></script>
+  <!-- Babel con soporte para TypeScript y React -->
+  <script crossorigin="anonymous" src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    @media print {
+      .print\\:hidden {
+        display: none !important;
+      }
+
+      .print\\:bg-white {
+        background-color: white !important;
+      }
+
+      .print\\:p-0 {
+        padding: 0 !important;
+      }
+
+      .print\\:m-0 {
+        margin: 0 !important;
+      }
+
+      .print\\:shadow-none {
+        box-shadow: none !important;
+      }
+
+      .print\\:mb-0 {
+        margin-bottom: 0 !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <script>
+    window.onerror = function (msg, url, line, col, error) {
+      console.error("Global error:", msg, error);
+      document.body.innerHTML += '<div style="color:red; z-index:9999; position:absolute; top:10px; left:10px; background:white; padding:10px; border:2px solid red;"><h1>Global Error Caught!</h1>' + msg + '</div>';
+    };
+    window.addEventListener("unhandledrejection", function (event) {
+      console.error("Unhandled promise rejection:", event.reason);
+      document.body.innerHTML += '<div style="color:red; z-index:9999; position:absolute; top:100px; left:10px; background:white; padding:10px; border:2px solid red;"><h1>Promise Rejection Caught!</h1>' + event.reason + '</div>';
+    });
+  </script>
+  <div id="root"></div>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['ui-sans-serif', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <script>
+    window.Lucide = {};
+    Object.keys(lucide.icons).forEach(iconName => {
+      window.Lucide[iconName] = (props) => {
+        const svgContent = lucide.icons[iconName].toSvg({
+          width: props.size || 24,
+          height: props.size || 24,
+          color: props.color || 'currentColor',
+          class: props.className,
+        });
+        return React.createElement('span', {
+          dangerouslySetInnerHTML: { __html: svgContent.outerHTML || svgContent },
+          className: 'inline-flex items-center justify-center ' + (props.className || '')
+        });
+      };
+    });
+  </script>
+
+  <script type="text/babel" data-presets="react,typescript">
+    const { useState, useEffect, useRef } = React;
+    const { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } = Recharts;
+    const { FileText, AlertTriangle, Info, Download, AlertCircle, Target, Smartphone, ExternalLink, Sparkles, Brain, Lightbulb, Edit2, ThumbsUp, Car, HeartPulse, ShieldCheck, Activity, Zap, Clock, Users, User, Stethoscope, Heart } = window.Lucide;
+    const BarChartIcon = window.Lucide.BarChart;
+    const ReactMarkdown = window.ReactMarkdown;
+
+    // Polyfill simple para process.env
+    window.process = { env: {} };
+
+
+
+
+
+    const RECOMENDACIONES_PLANES: Record<string, { virtual: string, insignia: string, plus: string }> = {
+      "Antecedente de hipertensiÃ³n": {
+        virtual: "GuÃ­as digitales para medir la tensiÃ³n como un profesional y entender tus cifras.",
+        insignia: "Taller 'El CÃ³digo de tus Arterias' y consulta de Medicina General Preventiva para perfeccionar tu tÃ©cnica de mediciÃ³n.",
+        plus: "ValoraciÃ³n por mÃ©dico especialista para protecciÃ³n renal/cardiaca avanzada y diseÃ±o de esquema de alta precisiÃ³n."
+      },
+      "Antecedente de diabetes": {
+        virtual: "Herramientas visuales para identificar quÃ© alimentos disparan tu azÃºcar.",
+        insignia: "Taller 'Mejorando tu Glucosa' y examen fÃ­sico detallado en consulta de Medicina General.",
+        plus: "Manejo por especialista experto en metabolismo para casos complejos y optimizaciÃ³n de tratamiento."
+      },
+      "Peso": {
+        virtual: "Estrategias interactivas para mejorar tu composiciÃ³n corporal real.",
+        insignia: "Taller 'MÃ¡s allÃ¡ de la BÃ¡scula' y evaluaciÃ³n mÃ©dica general metabÃ³lica con tecnologÃ­a de punta.",
+        plus: "IntervenciÃ³n mÃ©dica especializada para abordar barreras hormonales y seguimiento prioritario."
+      },
+      "ExposiciÃ³n actual de nicotina": {
+        virtual: "Recursos motivacionales para manejar la ansiedad por fumar.",
+        insignia: "Taller 'Rompiendo Cadenas' y acompaÃ±amiento mÃ©dico general para fijar tu 'DÃ­a D'.",
+        plus: "Protocolo mÃ©dico especializado de cesaciÃ³n tabÃ¡quica con vigilancia estrecha."
+      },
+      "Actividad fÃ­sica": {
+        virtual: "Rutinas para dejar el sedentarismo adaptadas a tu energÃ­a.",
+        insignia: "Taller 'Movimiento Inteligente' y prescripciÃ³n mÃ©dica de ejercicio en consulta general.",
+        plus: "DiseÃ±o de rutina de alta eficiencia por especialista para pacientes con limitaciones fÃ­sicas."
+      },
+      "SueÃ±o": {
+        virtual: "Estrategias de higiene del sueÃ±o para un descanso reparador.",
+        insignia: "Taller 'Arquitectos del Descanso' y evaluaciÃ³n mÃ©dica de tu higiene del sueÃ±o.",
+        plus: "Abordaje especializado de trastornos del sueÃ±o complejos vinculados a riesgo metabÃ³lico."
+      },
+      "Empoderamiento en salud": {
+        virtual: "PreparaciÃ³n para llegar a tus citas mÃ©dicas sabiendo quÃ© preguntar.",
+        insignia: "Taller 'El Paciente Experto' y simulacro mÃ©dico para que seas el dueÃ±o de tu salud.",
+        plus: "ResoluciÃ³n especializada de dudas complejas para una toma de decisiones informada."
+      },
+      "Adherencia a medicamentos": {
+        virtual: "Trucos digitales para no olvidar dosis ni duplicarlas.",
+        insignia: "Taller 'Rutinas que Salvan' y organizaciÃ³n mÃ©dica de tu esquema en consulta.",
+        plus: "ConciliaciÃ³n mÃ©dica por especialista para asegurar la mÃ¡xima eficacia de cada fÃ¡rmaco."
+      },
+      "Â¿Desconoces tu condiciÃ³n?": {
+        virtual: "Estrategias para crear hÃ¡bitos y recordatorios efectivos.",
+        insignia: "Taller de gestiÃ³n del tiempo y salud, identificando disparadores de olvido con tu mÃ©dico.",
+        plus: "Seguimiento estrecho y simplificaciÃ³n del esquema terapÃ©utico."
+      },
+      "Acceso a medicamentos": {
+        virtual: "GuÃ­as para navegar los trÃ¡mites de tu EPS sin demoras.",
+        insignia: "Taller 'Navegando el Sistema' y asesorÃ­a en consulta para superar barreras administrativas.",
+        plus: "AnÃ¡lisis mÃ©dico especializado del riesgo clÃ­nico por interrupciones."
+      }
+    };
+
+    const SCORES_INICIALES: ComponenteScore[] = [
+      { nombre: "Peso", puntaje: 68, valor: 27.5 },
+      { nombre: "Antecedente de hipertensiÃ³n", puntaje: 35, valor: 152 },
+      { nombre: "Antecedente de diabetes", puntaje: 94, valor: 4.5 },
+      { nombre: "ExposiciÃ³n actual de nicotina", puntaje: 100, valor: 1 },
+      { nombre: "Actividad fÃ­sica", puntaje: 76, valor: 140 },
+      { nombre: "SueÃ±o", puntaje: 42, valor: 5.5 },
+      { nombre: "Empoderamiento en salud", puntaje: 37, valor: 15 },
+      { nombre: "Adherencia a medicamentos", puntaje: 81, valor: 22 },
+      { nombre: "Â¿Desconoces tu condiciÃ³n?", puntaje: 70, valor: 2 },
+      { nombre: "Acceso a medicamentos", puntaje: 100, valor: 1 },
+    ];
+
+    const DATOS_INICIALES_PACIENTE: DatosPaciente = {
+      nombre: "Jaime Luengas",
+      fechaNacimiento: "12/02/72",
+      documento: "117340544",
+      scoreGlobal: 68,
+      metaScore: 80,
+      nivel: "Amarillo",
+      fechaReporte: new Date().toLocaleDateString('es-CO'),
+      evaluacionInicial: "60"
+    };
+
+    const ALERTAS_INICIALES: DatosAlertas = {
+      criticas: [
+        { id: 1, marcador: "", accion: "PresiÃ³n arterial sistÃ³lica â‰¥160" },
+        { id: 2, marcador: "", accion: "PHQ-9, pregunta 9 positiva" }
+      ],
+      orientadoras: [
+        { id: 1, marcador: "", accion: "Fumador actual" },
+        { id: 2, marcador: "", accion: "HbA1c â‰¥8%" }
+      ]
+    };
+
+
+
+    const reglaDeTresRango = (valor: number, inMin: number, inMax: number, outMin: number, outMax: number) => {
+      if (valor <= Math.min(inMin, inMax)) return outMin;
+      if (valor >= Math.max(inMin, inMax)) return outMax;
+      const porcentajeProgreso = (valor - inMin) / (inMax - inMin);
+      const resultado = outMin + porcentajeProgreso * (outMax - outMin);
+      return Math.round(resultado);
+    };
+
+    const calcularPuntajeExacto = (nombreComponente: string, valor: number, contexto: ContextoClinico): number => {
+      if (isNaN(valor)) return 0;
+
+      switch (nombreComponente) {
+        case "Empoderamiento en salud":
+          if (valor >= 30) return reglaDeTresRango(valor, 30, 40, 80, 100);
+          if (valor >= 19) return reglaDeTresRango(valor, 19, 29, 51, 79);
+          return reglaDeTresRango(valor, 8, 18, 0, 50);
+
+        case "Adherencia a medicamentos":
+          if (valor <= 23) return reglaDeTresRango(valor, 12, 23, 100, 80);
+          if (valor <= 35) return reglaDeTresRango(valor, 24, 35, 79, 51);
+          return reglaDeTresRango(valor, 36, 48, 50, 0);
+
+        case "Â¿Desconoces tu condiciÃ³n?":
+          if (valor === 0) return 100;
+          if (valor === 1) return 80;
+          if (valor === 2) return 60;
+          if (valor === 3) return 30;
+          return 0;
+
+        case "Acceso a medicamentos":
+          if (valor === 1) return 100;
+          if (valor === 2) return 65;
+          return 25;
+
+        case "Peso": {
+          const TARGET_BMI = 21.7;
+          if (valor < TARGET_BMI) {
+            if (valor <= 18.4) return reglaDeTresRango(valor, 13.0, 18.4, 0, 50);
+            return reglaDeTresRango(valor, 18.5, TARGET_BMI, 51, 100);
+          } else {
+            if (valor <= 30) return reglaDeTresRango(valor, TARGET_BMI, 30.0, 100, 50);
+            return reglaDeTresRango(valor, 30.1, 45.0, 49, 0);
+          }
+        }
+
+        case "Antecedente de hipertensiÃ³n":
+          if (valor < 120) return reglaDeTresRango(valor, 90, 119, 100, 80);
+          if (valor <= 129) return reglaDeTresRango(valor, 120, 129, 79, 51);
+          return reglaDeTresRango(valor, 130, 160, 50, 0);
+
+        case "Antecedente de diabetes":
+          if (!contexto.isDM2) {
+            if (valor < 5.7) return reglaDeTresRango(valor, 4.0, 5.6, 100, 80);
+            if (valor <= 7.9) return reglaDeTresRango(valor, 5.7, 7.9, 79, 51);
+            return reglaDeTresRango(valor, 8.0, 12.0, 50, 0);
+          } else {
+            if (contexto.isPocaExpectativa) return 100;
+            let limiteVerdeInf = 6.0; let limiteVerdeSup = 7.0;
+            let limiteAmarilloSup = 8.0; let limiteRojoSup = 9.0;
+            if (contexto.edad >= 60) {
+              const SHIFT = contexto.isPluripatologico ? 1.0 : 0.5;
+              limiteVerdeInf += SHIFT; limiteVerdeSup += SHIFT; limiteAmarilloSup += SHIFT; limiteRojoSup += SHIFT;
+            }
+            if (valor <= limiteVerdeInf) return 100;
+            if (valor <= limiteVerdeSup) return reglaDeTresRango(valor, limiteVerdeInf + 0.01, limiteVerdeSup, 100, 80);
+            if (valor <= limiteAmarilloSup) return reglaDeTresRango(valor, limiteVerdeSup + 0.01, limiteAmarilloSup, 79, 51);
+            if (valor <= limiteRojoSup) return reglaDeTresRango(valor, limiteAmarilloSup + 0.01, limiteRojoSup, 50, 0);
+            return 0;
+          }
+
+        case "Actividad fÃ­sica":
+          if (valor >= 120) return reglaDeTresRango(valor, 120, 300, 80, 100);
+          if (valor >= 60) return reglaDeTresRango(valor, 60, 119, 51, 79);
+          return reglaDeTresRango(valor, 0, 59, 0, 50);
+
+        case "SueÃ±o":
+          if (valor >= 7 && valor <= 9) return 100;
+          if (valor >= 6 && valor < 7) return reglaDeTresRango(valor, 6, 6.9, 51, 79);
+          if (valor > 9 && valor <= 10) return reglaDeTresRango(valor, 9.1, 10, 79, 51);
+          if (valor < 6) return reglaDeTresRango(valor, 3, 5.9, 0, 50);
+          return reglaDeTresRango(valor, 10.1, 12, 50, 0);
+
+        case "ExposiciÃ³n actual de nicotina":
+          if (valor === 1) return 100;
+          if (valor === 2) return 75;
+          if (valor === 3) return 60;
+          if (valor === 4) return 25;
+          if (valor === 5) return 0;
+          if (valor === 6) return 60;
+          return 0;
+
+        default:
+          return 0;
+      }
+    };
+
+    const calcularEdad = (fechaStr: string) => {
+      if (!fechaStr) return 0;
+      const parts = fechaStr.split('/');
+      if (parts.length !== 3) return 0;
+      const day = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1;
+      let year = parseInt(parts[2], 10);
+      if (year < 100) year += year < 30 ? 2000 : 1900;
+      const birth = new Date(year, month, day);
+      const now = new Date();
+      let age = now.getFullYear() - birth.getFullYear();
+      const m = now.getMonth() - birth.getMonth();
+      if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;
+      return age;
+    };
+
+    const getColorBg = (score: number) => score >= 80 ? "bg-green-100 text-green-800" : score > 50 ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800";
+    const getColorNivel = (score: number) => {
+      if (score >= 80) return "#22c55e";
+      if (score > 50) return "#eab308";
+      return "#ef4444";
+    };
+
+    const getEstilosCajaNivel = (score: number) => {
+      if (score >= 80) return { container: "bg-green-50 border-green-100", circle: "bg-green-100", textNumber: "text-green-600", textScore: "text-green-600" };
+      if (score > 50) return { container: "bg-yellow-50 border-yellow-100", circle: "bg-yellow-100", textNumber: "text-yellow-600", textScore: "text-yellow-600" };
+      return { container: "bg-red-50 border-red-100", circle: "bg-red-100", textNumber: "text-red-600", textScore: "text-red-600" };
+    };
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const HeaderComponent = ({ paciente,
+      edadCalculada,
+      isSCA,
+      isDM2, }) => {
+      return (
+        <header className="bg-gradient-to-r from-blue-900 via-blue-800 to-slate-900 text-white p-8 md:p-10 font-sans flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div className="flex items-center gap-6">
+            <div className="w-14 h-14 rounded-full border border-blue-400/30 flex items-center justify-center bg-blue-500/10 shrink-0">
+              <Target className="w-6 h-6 text-blue-400" />
+            </div>
+            <div className="flex flex-col">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-200 mb-1">
+                CAIMED Â· MEDICINA CARDIOPREVENTIVA
+              </p>
+              <h1 className="text-3xl md:text-4xl font-black tracking-tight text-white">
+                Reporte Preliminar Digital
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-start md:items-end text-left md:text-right w-full md:w-auto">
+            <p className="text-2xl font-black text-white tracking-tight mb-1">
+              {paciente.nombre}
+            </p>
+            <p className="text-sm font-medium text-slate-300 mb-1">
+              Doc: {paciente.documento} Â· {edadCalculada} aÃ±os
+            </p>
+            <p className="text-sm font-medium text-slate-300 mb-3">
+              {paciente.fechaReporte}
+            </p>
+
+            {(isSCA || isDM2) && (
+              <div className="flex gap-2">
+                {isSCA && (
+                  <span className="text-[10px] font-bold px-3 py-1 rounded-md bg-red-900/80 border border-red-700 text-red-100 uppercase tracking-widest">
+                    SCA
+                  </span>
+                )}
+                {isDM2 && (
+                  <span className="text-[10px] font-bold px-3 py-1 rounded-md bg-orange-900/80 border border-orange-700 text-orange-100 uppercase tracking-widest">
+                    DM2
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </header>
+      );
+    };
+
+
+
+
+
+
+
+
+
+    const HeaderSimple = ({ paciente }) => (
+      <div className="bg-slate-900 text-white p-6 md:p-8 border-b-4 border-blue-600 mb-6 font-sans">
+        <div className="flex justify-between items-center">
+          <div className="flex flex-col">
+            <h2 className="text-3xl font-black tracking-tighter text-blue-400">CAIMED</h2>
+            <p className="text-[8px] font-bold uppercase tracking-[0.4em] text-slate-500 -mt-1">Medicina Preventiva</p>
+          </div>
+          <div className="text-right">
+            <p className="font-black text-xl text-white tracking-tight">{paciente.nombre}</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Resumen de EvaluaciÃ³n</p>
+          </div>
+        </div>
+      </div>
+    );
+
+
+
+
+
+
+
+
+    const SectionTitle = ({ icon: Icon, title, color }) => (
+      <h2 className={`text-xl font-extrabold text-slate-700 uppercase tracking-widest mb-4 pb-2 border-b-2 flex items-center gap-2 font-sans`} style={{ borderColor: color === 'slate' ? '#cbd5e1' : undefined, borderBottomColor: color !== 'slate' ? `var(--tw-${color}-100)` : undefined }}>
+        <Icon className={`w-6 h-6 text-${color}-600`} style={{ color: color === 'slate' ? '#475569' : undefined }} />
+        {title}
+      </h2>
+    );
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Custom Tooltip para mostrar Valor y Puntaje
+    const CustomTooltip = ({ active, payload, label }: any) => {
+      if (active && payload && payload.length) {
+        const data = payload[0].payload;
+        return (
+          <div className="bg-white p-3 border border-slate-200 shadow-xl rounded-xl text-xs font-sans">
+            <p className="font-black text-slate-800 mb-1">{data.nombre}</p>
+            <p className="text-slate-600 mb-1">
+              Valor: <span className="font-bold">{data.valor}</span>
+            </p>
+            <p className="text-blue-600 font-bold">Score: {data.puntaje}/100</p>
+          </div>
+        );
+      }
+      return null;
+    };
+
+
+    // --- INITIALIZATION LOGIC ---
+    // InicializaciÃ³n sÃ­ncrona desde URL para garantizar datos presentes en el primer render
+    const [initialState] = useState(() => {
+      const params = new URLSearchParams(window.location.search);
+
+      // 1. Datos BÃ¡sicos del Paciente
+      const p = { ...DATOS_INICIALES_PACIENTE };
+      if (params.get("nombre")) p.nombre = params.get("nombre");
+      if (params.get("doc")) p.documento = params.get("doc");
+
+      const pFecha = params.get("fecha_nac");
+      if (pFecha) {
+        // Soporte para YYYY-MM-DD
+        if (pFecha.includes("-")) {
+          const parts = pFecha.split("-");
+          if (parts.length === 3)
+            p.fechaNacimiento = `${parts[2]}/${parts[1]}/${parts[0]}`;
+        } else {
+          p.fechaNacimiento = pFecha;
+        }
+      }
+
+      // 2. Banderas de Contexto ClÃ­nico
+      const _isSCA = params.get("sca") === "true";
+      const _isDM2 = params.get("dm2") === "true";
+      const _isPluripatologico = false;
+      const _isPocaExpectativa = false;
+      const _edad = calcularEdad(p.fechaNacimiento);
+
+      const contexto: ContextoClinico = {
+        isSCA: _isSCA,
+        isDM2: _isDM2,
+        isPluripatologico: _isPluripatologico,
+        isPocaExpectativa: _isPocaExpectativa,
+        edad: _edad,
+      };
+
+      // 3. Componentes y CÃ¡lculo de Scores Inmediato
+      const mapUrl: Record<string, string> = {
+        peso: "Peso",
+        tension: "Antecedente de hipertensiÃ³n",
+        diabetes: "Antecedente de diabetes",
+        nicotina: "ExposiciÃ³n actual de nicotina",
+        actividad: "Actividad fÃ­sica",
+        sueno: "SueÃ±o",
+        empoderamiento: "Empoderamiento en salud",
+        adherencia: "Adherencia a medicamentos",
+        desconocimiento: "Â¿Desconoces tu condiciÃ³n?",
+        acceso: "Acceso a medicamentos",
+      };
+
+      const comps = SCORES_INICIALES.map((comp) => {
+        // Buscamos la key del mapa que corresponde al nombre del componente
+        const urlKey = Object.keys(mapUrl).find(
+          (key) => mapUrl[key] === comp.nombre,
+        );
+
+        if (urlKey && params.has(urlKey)) {
+          const rawVal = params.get(urlKey);
+          // Calculamos puntaje inmediatamente usando el valor de la URL
+          const valorNumerico = parseFloat(rawVal.replace(",", ".")) || 0;
+          const puntaje = calcularPuntajeExacto(
+            comp.nombre,
+            valorNumerico,
+            contexto,
+          );
+          return { ...comp, valor: rawVal, puntaje };
+        }
+
+        // Si no hay parÃ¡metro, recalculamos por defecto con el contexto actual (edad, dm2, sca)
+        const valorNumerico =
+          parseFloat(String(comp.valor).replace(",", ".")) || 0;
+        const puntaje = calcularPuntajeExacto(
+          comp.nombre,
+          valorNumerico,
+          contexto,
+        );
+        return { ...comp, puntaje };
+      });
+
+      // 4. Score Global y Meta
+      const sumaPuntajes = comps.reduce((acc, curr) => acc + curr.puntaje, 0);
+      let globalScore =
+        comps.length > 0 ? Math.round(sumaPuntajes / comps.length) : 0;
+
+      const _hasComorbidities = params.get("comorbidities") === "true";
+      if (_hasComorbidities) {
+        globalScore = Math.max(0, globalScore - 30);
+      }
+
+      const nivel =
+        globalScore >= 80 ? "Verde" : globalScore > 50 ? "Amarillo" : "Rojo";
+      const metaScore = Math.min(globalScore + 12, 100);
+
+      p.scoreGlobal = globalScore;
+      p.nivel = nivel;
+      p.metaScore = metaScore;
+
+      return {
+        paciente: p,
+        componentes: comps,
+        isSCA: _isSCA,
+        isDM2: _isDM2,
+        isPluripatologico: _isPluripatologico,
+        isPocaExpectativa: _isPocaExpectativa,
+        edadCalculada: _edad,
+        hasComorbidities: _hasComorbidities,
+      };
+    });
+
+    // Inicializamos estados con los valores calculados sÃ­ncronamente
+    const [paciente, setPaciente] = useState < DatosPaciente > (
+      initialState.paciente,
+  );
+    const [componentes, setComponentes] = useState < ComponenteScore[] > (
+      initialState.componentes,
+  );
+    const [isGenerando, setIsGenerando] = useState(false);
+    const [pdfLibsLoaded, setPdfLibsLoaded] = useState(false);
+
+    const [isSCA, setIsSCA] = useState(initialState.isSCA);
+    const [isDM2, setIsDM2] = useState(initialState.isDM2);
+    const [isPluripatologico, setIsPluripatologico] = useState(
+      initialState.isPluripatologico,
+    );
+    const [isPocaExpectativa, setIsPocaExpectativa] = useState(
+      initialState.isPocaExpectativa,
+    );
+    const [edadCalculada, setEdadCalculada] = useState(
+      initialState.edadCalculada,
+    );
+    const [hasComorbidities, setHasComorbidities] = useState(
+      initialState.hasComorbidities,
+    );
+    const [isEditing, setIsEditing] = useState(false);
+
+    const page1Ref = useRef < HTMLDivElement > (null);
+    const page2Ref = useRef < HTMLDivElement > (null);
+    const page3Ref = useRef < HTMLDivElement > (null);
+    const page4Ref = useRef < HTMLDivElement > (null);
+
+    useEffect(() => {
+      const loadScript = (src: string) => {
+        return new Promise < void> ((resolve, reject) => {
+          if (document.querySelector(`script[src="${src}"]`)) {
+            resolve();
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = src;
+          script.async = true;
+          script.onload = () => resolve();
+          script.onerror = (err) => reject(err);
+          document.body.appendChild(script);
+        });
+      };
+      Promise.all([
+        loadScript(
+          "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+        ),
+        loadScript(
+          "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+        ),
+      ])
+        .then(() => {
+          setPdfLibsLoaded(true);
+        })
+        .catch((err) => console.error("Error cargando librerÃ­as de PDF", err));
+    }, []);
+
+    // --- AUTO PRINT CHECK ---
+    useEffect(() => {
+      const params = new URLSearchParams(window.location.search);
+      // Solo imprimir si explÃ­citamente es 'true' Y las librerÃ­as ya cargaron.
+      if (pdfLibsLoaded && params.get("autoprint") === "true" && !isGenerando) {
+        const timer = setTimeout(() => {
+          handleSavePDF();
+        }, 1500); // 1.5 segundos de espera para asegurar renderizado visual
+        return () => clearTimeout(timer);
+      }
+    }, [pdfLibsLoaded]);
+
+    // Recalcular edad si se edita la fecha manualmente
+    useEffect(() => {
+      setEdadCalculada(calcularEdad(paciente.fechaNacimiento));
+    }, [paciente.fechaNacimiento]);
+
+    // ActualizaciÃ³n reactiva de SCORES cuando cambia el contexto
+    useEffect(() => {
+      const contexto: ContextoClinico = {
+        isSCA,
+        isDM2,
+        isPluripatologico,
+        isPocaExpectativa,
+        edad: edadCalculada,
+      };
+
+      // Calculamos los nuevos componentes
+      const newComponents = componentes.map((comp) => {
+        const valorNumerico =
+          parseFloat(String(comp.valor).replace(",", ".")) || 0;
+        const nuevoPuntaje = calcularPuntajeExacto(
+          comp.nombre,
+          valorNumerico,
+          contexto,
+        );
+        return { ...comp, puntaje: nuevoPuntaje };
+      });
+
+      // Verificamos si realmente hubo un cambio en los puntajes
+      const scoresChanged = newComponents.some(
+        (nc, i) => nc.puntaje !== componentes[i].puntaje,
+      );
+
+      if (scoresChanged) {
+        setComponentes(newComponents);
+      }
+    }, [
+      isSCA,
+      isDM2,
+      isPluripatologico,
+      isPocaExpectativa,
+      edadCalculada,
+      componentes,
+    ]);
+
+    // Actualizar Score Global cuando cambian los componentes
+    useEffect(() => {
+      const sumaPuntajes = componentes.reduce(
+        (acc, curr) => acc + curr.puntaje,
+        0,
+      );
+      let newGlobalScore =
+        componentes.length > 0
+          ? Math.round(sumaPuntajes / componentes.length)
+          : 0;
+
+      if (hasComorbidities) {
+        newGlobalScore = Math.max(0, newGlobalScore - 30);
+      }
+
+      if (newGlobalScore !== paciente.scoreGlobal) {
+        let newNivel =
+          newGlobalScore >= 80
+            ? "Verde"
+            : newGlobalScore > 50
+              ? "Amarillo"
+              : "Rojo";
+        const newMetaScore = Math.min(newGlobalScore + 12, 100);
+        setPaciente((prev) => ({
+          ...prev,
+          scoreGlobal: newGlobalScore,
+          nivel: newNivel,
+          metaScore: newMetaScore,
+        }));
+      }
+    }, [componentes, hasComorbidities]);
+
+    const componentesOrdenados = [...componentes].sort(
+      (a, b) => b.puntaje - a.puntaje,
+    );
+    const topPeores = [...componentesOrdenados].reverse().slice(0, 3);
+
+    const getMensajeScore = () => {
+      if (paciente.scoreGlobal >= 80)
+        return "Â¡Felicidades! ğŸ‰ Tu perfil refleja una base sÃ³lida para tu salud cardiometabÃ³lica.";
+      if (paciente.scoreGlobal > 50)
+        return "Tu perfil muestra seÃ±ales tempranas que pueden estar afectando tu salud cardiovascular.";
+      return "Detectamos factores de riesgo que pueden jugar un papel clave en tu funciÃ³n cardiovascular actual.";
+    };
+
+    const getMaiScript = () => {
+      const peorComponente = topPeores[0];
+      const todosSanos = componentes.every((c) => c.puntaje >= 80);
+
+      if (todosSanos || !peorComponente) {
+        return {
+          encabezado: `Â¡Felicidades! Tus resultados hoy son excepcionales. Pero... Â¿y maÃ±ana?`,
+          cuerpo: `El **80% de los infartos** ocurren en personas que se sentÃ­an perfectamente bien el dÃ­a anterior. Las enfermedades cardiovasculares **no avisan**.`,
+          factorTitulo: `ğŸŸ¢ TU CAIMED SCORE HOY: VERDE`,
+          factorSubtitulo: `EstÃ¡s en el grupo que mÃ¡s puede beneficiarse de la prevenciÃ³n.`,
+          factorDato: `Mantener un score verde requiere **monitoreo activo**. Sin seguimiento, los perfiles mÃ¡s saludables pueden deteriorarse silenciosamente en **12-18 meses**.`,
+          comercial: `Â¿Le cambias el aceite a tu carro cada 10.000 km, verdad? **Tu corazÃ³n late 100.000 veces al dÃ­a.** Â¿CuÃ¡ndo fue la Ãºltima vez que lo revisaste de verdad?\n\nProteger la salud que ya tienes es la decisiÃ³n mÃ¡s inteligente. Nuestro programa te da un **seguimiento continuo** para ti, tu mÃ©dico y tu familia.`,
+          ctaText: `Tu salud estÃ¡ bien hoy. AsegurÃ©monos de que siga asÃ­.`,
+        };
+      }
+
+      const scripts: Record<string, any> = {
+        Peso: {
+          encabezado: `Encontramos algo que necesitas saber hoy, no maÃ±ana.`,
+          cuerpo: `Hay un componente trabajando en tu contra silenciosamente, con un **impacto directo en tu corazÃ³n**.`,
+          factorTitulo: `ğŸ”´ PESO â€” ACCIÃ“N PRIORITARIA ${peorComponente.puntaje} / 100`,
+          factorSubtitulo: ``,
+          factorDato: `Cada kilo extra obliga a tu corazÃ³n a bombear sangre por kilÃ³metros adicionales de tejido. **Genera inflamaciÃ³n crÃ³nica** que deteriora tus arterias aÃ±o tras aÃ±o.\n\nâš ï¸ **El sobrepeso multiplica por 3 el riesgo de hipertensiÃ³n y por 2.5 el de infarto.**`,
+          comercial: `Tu CAIMED Score es como el **sensor de tu carro**: hoy te estÃ¡ enviando una seÃ±al.\n\nEl mantenimiento preventivo es vital antes de que el daÃ±o sea visible. Nuestro equipo mÃ©dico diseÃ±arÃ¡ **intervenciones reales** para transformar tu peso y tu riesgo cardiovascular.`,
+          ctaText: `Tu corazÃ³n no puede esperar. ActÃºa hoy.`,
+        },
+        "Acceso a medicamentos": {
+          encabezado: `Lo que encontramos es prioritario â€”y tiene soluciÃ³n.`,
+          cuerpo: `Hay un componente que estÃ¡ **comprometiendo la efectividad** de todo lo demÃ¡s.`,
+          factorTitulo: `ğŸ”´ ACCESO A MEDICAMENTOS â€” ACCIÃ“N PRIORITARIA ${peorComponente.puntaje} / 100`,
+          factorSubtitulo: ``,
+          factorDato: `No tener acceso constante a tus medicamentos es un **riesgo directo para tu salud**. Un dÃ­a sin medicaciÃ³n desestabiliza meses de control.\n\nâš ï¸ **Las fluctuaciones en tu tratamiento generan un descontrol que puede ser irreversible.** Tu cuerpo no tiene dÃ­as de descanso.`,
+          comercial: `Imagina que el aceite de tu motor se acaba y solo lo repones cuando puedes. **El daÃ±o es silencioso y acumulativo.**\n\nNuestro programa incluye intervenciÃ³n activa para que **nunca mÃ¡s el acceso sea un obstÃ¡culo**. Tu mÃ©dico y tu familia tendrÃ¡n visibilidad total.`,
+          ctaText: `El acceso a tu tratamiento no puede ser una barrera. Nosotros te ayudamos a resolverlo.`,
+        },
+        "Adherencia a medicamentos": {
+          encabezado: `Lo que vemos nos preocupa â€”y es algo que podemos cambiar juntos.`,
+          cuerpo: `Hay un factor que, sin correcciÃ³n inmediata, hace que **todo lo demÃ¡s pierda valor**.`,
+          factorTitulo: `ğŸ”´ ADHERENCIA A MEDICAMENTOS â€” ACCIÃ“N PRIORITARIA ${peorComponente.puntaje} / 100`,
+          factorSubtitulo: ``,
+          factorDato: `Tomar mal un medicamento es tan riesgoso como no tomarlo. Es la **primera causa de hospitalizaciÃ³n prevenible**.\n\nâš ï¸ **El 50% de los pacientes no toman bien sus medicamentos, multiplicando por 4 su riesgo de un evento grave.**`,
+          comercial: `Cambiarle el aceite al carro con el equivocado daÃ±a el motor mÃ¡s rÃ¡pido. **Con tus medicamentos pasa lo mismo.**\n\nRevisaremos cada dosis y horario. EntenderÃ¡s el propÃ³sito de cada pastilla para **proteger tu corazÃ³n**.`,
+          ctaText: `Un medicamento mal tomado no protege. Empecemos hoy.`,
+        },
+        "ExposiciÃ³n actual de nicotina": {
+          encabezado: `Hay algo en tu reporte que no podemos ignorar.`,
+          cuerpo: `Un factor estÃ¡ bloqueando tu potencial de salud y **cada dÃ­a hace mÃ¡s daÃ±o**.`,
+          factorTitulo: `ğŸ”´ EXPOSICIÃ“N A NICOTINA â€” ACCIÃ“N PRIORITARIA ${peorComponente.puntaje} / 100`,
+          factorSubtitulo: ``,
+          factorDato: `La nicotina aumenta la rigidez vascular y **multiplica el riesgo de infarto**.\n\nâš ï¸ **Fumar un cigarrillo aumenta tu presiÃ³n arterial un 10% por 20 minutos.** Multiplica eso por los cigarrillos al dÃ­a. Tus arterias envejecen hasta **10 aÃ±os mÃ¡s rÃ¡pido**.`,
+          comercial: `Si a tu carro le echas combustible contaminado, el motor se deteriora rÃ¡pido. **La nicotina es ese combustible.**\n\nTenemos intervenciones especÃ­ficas con **acompaÃ±amiento mÃ©dico real**. Dejar de fumar es un proceso, y con nuestro equipo, los resultados son rÃ¡pidos y medibles.`,
+          ctaText: `Cada dÃ­a importa. Hoy puede ser el dÃ­a que cambie todo.`,
+        },
+        "Actividad fÃ­sica": {
+          encabezado: `Encontramos algo que tu corazÃ³n necesita que sepas.`,
+          cuerpo: `Hay un componente que afecta al corazÃ³n de maneras que no se sienten â€”**hasta que sÃ­ se sienten**.`,
+          factorTitulo: `ğŸ”´ ACTIVIDAD FÃSICA â€” ACCIÃ“N PRIORITARIA ${peorComponente.puntaje} / 100`,
+          factorSubtitulo: ``,
+          factorDato: `Sin actividad, el mÃºsculo cardÃ­aco pierde eficiencia. **El proceso empieza a los pocos meses de sedentarismo.**\n\nâš ï¸ **El sedentarismo tiene el mismo impacto que fumar 15 cigarrillos al dÃ­a.** Tienes un 35% mÃ¡s de probabilidad de sufrir un evento cardiovascular.`,
+          comercial: `Â¿DejarÃ­as tu carro sin usar meses y esperarÃ­as que funcione perfecto? **El motor se deteriora sin uso.**\n\nDiseÃ±aremos un **plan de actividad fÃ­sica adaptado a ti**, con seguimiento mÃ©dico real para mejorar tu score.`,
+          ctaText: `El movimiento es medicina. Empecemos con el tuyo.`,
+        },
+        SueÃ±o: {
+          encabezado: `Lo que encontramos ocurre cada noche mientras duermes.`,
+          cuerpo: `Un factor opera en tu contra en silencio, mientras el mundo cree que estÃ¡s descansando.`,
+          factorTitulo: `ğŸ”´ SUEÃ‘O â€” ACCIÃ“N PRIORITARIA ${peorComponente.puntaje} / 100`,
+          factorSubtitulo: ``,
+          factorDato: `Dormir menos de 7 horas activa hormonas de estrÃ©s. **Tu corazÃ³n trabaja horas extra mientras duermes.**\n\nâš ï¸ **El sueÃ±o deficiente aumenta un 48% el riesgo de enfermedad coronaria.** Es la Ãºnica ventana de reparaciÃ³n de tu corazÃ³n.`,
+          comercial: `Tu carro tiene un perÃ­odo de enfriamiento. Si lo apagas y enciendes antes de tiempo, **el daÃ±o interno es real.**\n\nIncluimos protocolos de **higiene del sueÃ±o con seguimiento mÃ©dico** para identificar la causa y corregirla. EntenderÃ¡s lo que tu cuerpo te dice cada noche.`,
+          ctaText: `Esta noche puede ser diferente. Empieza ahora.`,
+        },
+      };
+
+      return scripts[peorComponente.nombre] || scripts["Peso"]; // Default fallback
+    };
+
+    const handleSavePDF = async () => {
+      const win = window as any;
+      if (!win.html2canvas || !win.jspdf) return;
+      setIsGenerando(true);
+      try {
+        const { jsPDF } = win.jspdf;
+        const pdf = new jsPDF("p", "mm", "a4");
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const references = [page1Ref, page2Ref, page3Ref, page4Ref];
+        let firstPage = true;
+        for (const ref of references) {
+          if (ref.current) {
+            if (!firstPage) pdf.addPage();
+            // Importante: Esperar un poco al renderizado del canvas con configuraciÃ³n de alta calidad
+            const canvas = await win.html2canvas(ref.current, {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: firstPage ? "#ffffff" : "#0f172a",
+              logging: false,
+            });
+            const imgData = canvas.toDataURL("image/png");
+            const imgProps = pdf.getImageProperties(imgData);
+            const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
+            pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, imgHeight);
+            firstPage = false;
+          }
+        }
+        pdf.save(`Reporte_Preliminar_${paciente.nombre.replace(/ /g, "_")}.pdf`);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setIsGenerando(false);
+      }
+    };
+
+    return (
+      <div className="min-h-screen bg-slate-100 p-4 md:p-8 font-sans text-slate-800 print:bg-white print:p-0">
+        <div className="max-w-6xl mx-auto mb-6 flex flex-col md:flex-row justify-between items-center bg-white p-4 rounded-xl shadow-lg border border-slate-100 print:hidden font-sans">
+          <h1 className="text-xl font-extrabold text-slate-700 flex items-center gap-2 uppercase tracking-tighter">
+            <FileText className="w-7 h-7 text-blue-600" />
+            Reporte Digital
+          </h1>
+          <div className="flex gap-3">
+            <button
+              onClick={() => setIsEditing(!isEditing)}
+              className={`flex items-center justify-center gap-2 px-6 py-2 rounded-xl shadow-md transition-all font-bold text-sm ${isEditing ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-slate-200 text-slate-700 hover:bg-slate-300"}`}
+            >
+              <Edit2 className="w-4 h-4" />
+              {isEditing ? "Guardar" : "Editar"}
+            </button>
+            <button
+              onClick={handleSavePDF}
+              disabled={isGenerando || !pdfLibsLoaded}
+              title="Descargar PDF"
+              className="flex items-center justify-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-xl shadow-md hover:bg-blue-700 transition-all disabled:bg-slate-400 font-bold text-sm"
+            >
+              {isGenerando ? (
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              PDF
+            </button>
+          </div>
+        </div>
+
+        <div className="max-w-6xl mx-auto shadow-2xl rounded-2xl overflow-hidden bg-white print:shadow-none print:max-w-full font-sans">
+          {/* === PÃGINA 1: RESUMEN === */}
+          <div
+            ref={page1Ref}
+            className="pb-8 bg-white mb-8 print:mb-0 min-h-[297mm] flex flex-col"
+          >
+            <HeaderComponent
+              paciente={paciente}
+              edadCalculada={edadCalculada}
+              isSCA={isSCA}
+              isDM2={isDM2}
+            />
+            <div className="px-6 md:px-10 py-4 grid grid-cols-1 lg:grid-cols-12 gap-8 flex-grow">
+              <div className="lg:col-span-4 flex flex-col gap-8">
+                <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm text-center flex flex-col items-center">
+                  <SectionTitle icon={Target} title="Caimed Score" color="blue" />
+                  <div className="relative w-52 h-28 mx-auto overflow-hidden mb-4">
+                    <div className="absolute top-0 left-0 w-52 h-52 rounded-full border-[28px] border-slate-50 box-border"></div>
+                    <div
+                      className="absolute top-0 left-0 w-52 h-52 rounded-full border-[28px] border-transparent box-border transition-all duration-1000 ease-out shadow-inner"
+                      style={{
+                        borderTopColor: getColorNivel(paciente.scoreGlobal),
+                        borderRightColor: getColorNivel(paciente.scoreGlobal),
+                        transform: `rotate(${135 + paciente.scoreGlobal * 1.8}deg)`,
+                      }}
+                    ></div>
+                  </div>
+                  <div className="relative z-20 -mt-8 mb-4">
+                    <span className="text-7xl font-black text-slate-800 tracking-tighter block">
+                      {paciente.scoreGlobal}
+                      <span className="text-slate-300 text-3xl ml-1 font-light">
+                        /100
+                      </span>
+                    </span>
+                    <div className="mt-4">
+                      <span
+                        className={`text-[10px] font-black uppercase px-8 py-2.5 rounded-full tracking-[0.2em] border shadow-sm bg-white`}
+                        style={{
+                          color: getColorNivel(paciente.scoreGlobal),
+                          borderColor: getColorNivel(paciente.scoreGlobal),
+                        }}
+                      >
+                        {paciente.nivel}
+                      </span>
+                    </div>
+
+                    <a
+                      href="https://caimed.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-8 p-4 rounded-2xl text-xs border bg-slate-50/50 text-slate-600 border-slate-200 italic font-medium leading-relaxed max-w-[280px] block hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 transition-colors cursor-pointer"
+                    >
+                      "{getMensajeScore()}"
+                    </a>
+
+                    <div className="mt-8 bg-blue-600 text-white rounded-2xl p-4 shadow-lg shadow-blue-500/20 w-full">
+                      <div className="flex items-center justify-center gap-2 mb-1">
+                        <Target className="w-4 h-4 text-blue-200" />
+                        <span className="text-[10px] uppercase font-black text-blue-100 tracking-[0.2em]">
+                          Meta de ProtecciÃ³n
+                        </span>
+                      </div>
+                      <div className="text-4xl font-black">
+                        {paciente.metaScore}
+                        <span className="text-lg font-medium opacity-40 ml-1">
+                          /100
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-slate-900 rounded-3xl p-8 flex flex-col justify-center items-center text-center shadow-xl border border-slate-800 flex-grow">
+                  <div className="w-16 h-16 bg-blue-500/20 rounded-2xl flex items-center justify-center mb-6 border border-blue-500/30">
+                    <Smartphone className="w-8 h-8 text-blue-400" />
+                  </div>
+                  <h4 className="text-2xl font-black text-white mb-3 tracking-tight leading-tight">
+                    Activa tu Plan de Salud
+                  </h4>
+                  <p className="text-sm text-slate-400 mb-8 leading-relaxed px-4">
+                    SuscrÃ­bete ahora a nuestro programa completo de medicina
+                    cardiopreventiva.
+                  </p>
+
+                  <a
+                    href="https://caimed.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-blue-600 text-white font-black rounded-2xl shadow-xl shadow-blue-600/10 hover:bg-blue-700 hover:-translate-y-1 transition-all uppercase tracking-widest text-xs"
+                  >
+                    Empezar Ahora <ExternalLink className="w-4 h-4" />
+                  </a>
+                </div>
+              </div>
+
+              <div className="lg:col-span-8 flex flex-col gap-8">
+                <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex-grow">
+                  <SectionTitle
+                    icon={BarChartIcon}
+                    title="Perfil de Salud Detallado"
+                    color="indigo"
+                  />
+                  {isEditing ? (
+                    <div className="flex flex-col gap-4 mt-6">
+                      {componentes.map((comp, idx) => (
+                        <div key={idx} className="flex flex-col gap-1">
+                          <label className="text-xs font-bold text-slate-600 uppercase">
+                            {comp.nombre}
+                          </label>
+                          <input
+                            type="number"
+                            value={comp.valor}
+                            onChange={(e) => {
+                              const newValor = e.target.value;
+                              setComponentes((prev) =>
+                                prev.map((c, i) =>
+                                  i === idx ? { ...c, valor: newValor } : c,
+                                ),
+                              );
+                            }}
+                            className="border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="h-[400px] w-full mt-4">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          layout="vertical"
+                          data={componentesOrdenados}
+                          margin={{ top: 0, right: 30, left: 10, bottom: 0 }}
+                          barCategoryGap="15%"
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            horizontal={true}
+                            vertical={false}
+                            stroke="#f1f5f9"
+                          />
+                          <XAxis type="number" domain={[0, 100]} hide />
+                          <YAxis
+                            dataKey="nombre"
+                            type="category"
+                            width={240}
+                            tick={{
+                              fontSize: 13,
+                              fill: "#475569",
+                              fontWeight: 800,
+                            }}
+                            axisLine={false}
+                            tickLine={false}
+                          />
+                          <YAxis
+                            yAxisId="right"
+                            orientation="right"
+                            dataKey="puntaje"
+                            type="category"
+                            width={50}
+                            tick={{
+                              fontSize: 16,
+                              fill: "#0f172a",
+                              fontWeight: "900",
+                            }}
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={(val, index) =>
+                              componentesOrdenados[index]
+                                ? componentesOrdenados[index].puntaje.toString()
+                                : ""
+                            }
+                          />
+                          <Tooltip
+                            content={<CustomTooltip />}
+                            cursor={{ fill: "#f8fafc" }}
+                          />
+                          <Bar
+                            dataKey="puntaje"
+                            radius={[0, 8, 8, 0]}
+                            barSize={36}
+                            background={{ fill: "#f8fafc", radius: 8 }}
+                          >
+                            {componentesOrdenados.map((entry, index) => (
+                              <Cell
+                                key={`cell-${index}`}
+                                fill={getColorNivel(entry.puntaje)}
+                              />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  <div className="mt-8">
+                    <button
+                      onClick={() => setHasComorbidities(!hasComorbidities)}
+                      className={`w-full p-6 rounded-2xl border-2 transition-all duration-300 text-left flex items-center justify-between cursor-pointer ${hasComorbidities ? "bg-red-50 border-red-500 text-red-700" : "bg-emerald-50 border-emerald-500 text-emerald-700"}`}
+                    >
+                      <div className="flex items-center gap-4">
+                        <div
+                          className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${hasComorbidities ? "bg-red-500 text-white" : "bg-emerald-500 text-white"}`}
+                        >
+                          {hasComorbidities ? (
+                            <AlertTriangle className="w-6 h-6" />
+                          ) : (
+                            <ThumbsUp className="w-6 h-6" />
+                          )}
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          <span className="font-black text-lg leading-tight">
+                            {hasComorbidities
+                              ? "SegÃºn los datos suministrados cuentas con alguna enfermedad como diabetes, hipertensiÃ³n, colesterol alto, infarto o trombosis cerebral."
+                              : "Â¡Felicitaciones! No detectamos diabetes, hipertensiÃ³n, colesterol alto, infarto o trombosis cerebral en tus datos suministrados."}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                  <SectionTitle
+                    icon={AlertCircle}
+                    title="Componentes Clave a Trabajar"
+                    color="red"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {topPeores.map((comp, idx) => {
+                      const estilos = getEstilosCajaNivel(comp.puntaje);
+                      return (
+                        <div
+                          key={idx}
+                          className={`flex flex-col items-center justify-center p-6 rounded-2xl shadow-sm border text-center transition-transform hover:scale-[1.02] ${estilos.container}`}
+                        >
+                          <div
+                            className={`w-12 h-12 rounded-full flex items-center justify-center shadow-sm mb-3 border-2 border-white ${estilos.circle}`}
+                          >
+                            <span
+                              className={`text-xl font-black ${estilos.textNumber}`}
+                            >
+                              {idx + 1}
+                            </span>
+                          </div>
+                          <span className="text-sm font-black text-slate-800 leading-tight mb-2 uppercase tracking-tight">
+                            {comp.nombre}
+                          </span>
+                          <span
+                            className={`text-xs font-black bg-white px-4 py-1 rounded-full shadow-inner ${estilos.textScore}`}
+                          >
+                            {comp.puntaje} / 100
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <footer className="mt-8 px-10 py-6 border-t border-slate-100 flex flex-col items-center gap-2">
+              <div className="flex items-center gap-3 opacity-80 mb-2">
+                <div className="h-2 w-2 rounded-full bg-blue-500 animate-pulse"></div>
+                <p className="text-[11px] font-bold text-slate-700 uppercase tracking-[0.2em]">
+                  Caimed Â· Reporte Preliminar Digital
+                </p>
+              </div>
+              <p className="text-[10px] text-slate-400 text-center max-w-3xl italic leading-relaxed">
+                Este reporte corresponde a una evaluaciÃ³n preliminar digital; para
+                confirmar hallazgos y diseÃ±ar un plan personalizado se requiere
+                valoraciÃ³n integral en nuestras sedes.
+              </p>
+            </footer>
+          </div>
+
+          <div className="bg-slate-200 h-8 w-full print:hidden"></div>
+
+          {/* === PÃGINA 2: CAIMED CARDIOPREVENTIVA (Factor) === */}
+          <div
+            ref={page2Ref}
+            className="bg-slate-900 min-h-[297mm] flex flex-col justify-between font-sans text-white relative"
+          >
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent)] pointer-events-none"></div>
+
+            <div className="p-10 md:p-12 border-b border-slate-800 flex justify-between items-center relative z-10">
+              <div className="flex items-center gap-5">
+                <div className="hidden">
+                  <HeartPulse className="w-10 h-10 text-white" />
+                </div>
+                <div>
+                  <h2 className="hidden">CAIMED</h2><img src="images/logo_with_bg.svg" className="h-12 w-auto mb-2" alt="CAIMED Logo" />
+                  <p className="text-blue-400 text-[10px] font-black uppercase tracking-[0.4em]">
+                    Cardiopreventiva
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-slate-200 text-lg font-black tracking-tight">
+                  {paciente.nombre}
+                </p>
+                <p className="text-slate-600 text-[10px] uppercase tracking-[0.2em] font-bold">
+                  {paciente.fechaReporte}
+                </p>
+              </div>
+            </div>
+
+            <div className="px-10 md:px-14 py-10 flex-grow relative z-10 flex flex-col justify-center">
+              <div className="bg-slate-800/40 backdrop-blur-xl border border-slate-700 rounded-[3rem] p-12 shadow-2xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-12 opacity-[0.03] rotate-12">
+                  <Activity className="w-64 h-64" />
+                </div>
+
+                <div className="relative z-10">
+                  <h3 className="text-4xl md:text-5xl font-black mb-8 leading-[1.1] max-w-4xl tracking-tight text-white">
+                    {getMaiScript().encabezado}
+                  </h3>
+                  <div className="text-slate-300 text-2xl mb-12 max-w-3xl font-medium leading-relaxed whitespace-pre-line markdown-body">
+                    <ReactMarkdown>{getMaiScript().cuerpo}</ReactMarkdown>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-600 rounded-[2rem] p-10 shadow-2xl relative overflow-hidden group">
+                    <div className="absolute inset-0 bg-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    <h4 className="text-3xl font-black text-white mb-2 uppercase tracking-tight flex items-center gap-4">
+                      {getMaiScript().factorTitulo}
+                    </h4>
+                    {getMaiScript().factorSubtitulo && (
+                      <p className="text-blue-400 font-bold text-xl mb-6">
+                        {getMaiScript().factorSubtitulo}
+                      </p>
+                    )}
+                    <div className="flex items-start gap-6 mt-8">
+                      <div className="bg-amber-400/10 p-4 rounded-2xl mt-1 shrink-0 shadow-inner shadow-amber-400/20">
+                        <Lightbulb className="w-10 h-10 text-amber-400 animate-pulse" />
+                      </div>
+                      <div className="text-slate-200 text-xl leading-relaxed font-medium whitespace-pre-line markdown-body">
+                        <ReactMarkdown>{getMaiScript().factorDato}</ReactMarkdown>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <footer className="p-10 flex flex-col items-center gap-3 border-t border-slate-800 bg-slate-950/30">
+              <div className="flex items-center gap-3 opacity-60 mb-2">
+                <div className="h-1.5 w-1.5 rounded-full bg-blue-400"></div>
+                <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">
+                  Caimed Â· AnÃ¡lisis Personalizado
+                </p>
+              </div>
+            </footer>
+          </div>
+
+          <div className="bg-slate-200 h-8 w-full print:hidden"></div>
+
+          {/* === PÃGINA 3: CAIMED CARDIOPREVENTIVA (AnalogÃ­a) === */}
+          <div
+            ref={page3Ref}
+            className="bg-slate-900 min-h-[297mm] flex flex-col justify-between font-sans text-white relative"
+          >
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent)] pointer-events-none"></div>
+
+            <div className="p-10 md:p-12 border-b border-slate-800 flex justify-between items-center relative z-10">
+              <div className="flex items-center gap-5">
+                <div className="hidden">
+                  <Car className="w-10 h-10 text-white" />
+                </div>
+                <div>
+                  <h2 className="hidden">CAIMED</h2><img src="images/logo_with_bg.svg" className="h-12 w-auto mb-2" alt="CAIMED Logo" />
+                  <p className="text-blue-400 text-[10px] font-black uppercase tracking-[0.4em]">
+                    Cardiopreventiva
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-slate-200 text-lg font-black tracking-tight">
+                  {paciente.nombre}
+                </p>
+                <p className="text-slate-600 text-[10px] uppercase tracking-[0.2em] font-bold">
+                  {paciente.fechaReporte}
+                </p>
+              </div>
+            </div>
+
+            <div className="px-10 md:px-14 py-10 flex-grow relative z-10 flex flex-col justify-center">
+              <div className="bg-blue-900/40 backdrop-blur-xl border border-blue-500/30 rounded-[3rem] p-14 shadow-2xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-12 opacity-[0.05] rotate-12">
+                  <Zap className="w-64 h-64" />
+                </div>
+
+                <div className="relative z-10 flex flex-col items-center text-center">
+                  <div className="bg-blue-500/20 p-8 rounded-full mb-10 shadow-[0_0_50px_rgba(59,130,246,0.3)]">
+                    <Car className="w-20 h-20 text-blue-400" />
+                  </div>
+                  <div className="text-slate-200 text-3xl leading-relaxed font-medium whitespace-pre-line max-w-4xl markdown-body">
+                    <ReactMarkdown>{getMaiScript().comercial}</ReactMarkdown>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <footer className="p-10 flex flex-col items-center gap-3 border-t border-slate-800 bg-slate-950/30">
+              <div className="flex items-center gap-3 opacity-60 mb-2">
+                <div className="h-1.5 w-1.5 rounded-full bg-blue-400"></div>
+                <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">
+                  Caimed Â· PrevenciÃ³n Activa
+                </p>
+              </div>
+            </footer>
+          </div>
+
+          <div className="bg-slate-200 h-8 w-full print:hidden"></div>
+
+          {/* === PÃGINA 4: CAIMED CARDIOPREVENTIVA (Cierre y CTA) === */}
+          <div
+            ref={page4Ref}
+            className="bg-slate-900 min-h-[297mm] flex flex-col justify-between font-sans text-white relative"
+          >
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent)] pointer-events-none"></div>
+
+            <div className="p-10 md:p-12 border-b border-slate-800 flex justify-between items-center relative z-10">
+              <div className="flex items-center gap-5">
+                <div className="hidden">
+                  <ShieldCheck className="w-10 h-10 text-white" />
+                </div>
+                <div>
+                  <h2 className="hidden">CAIMED</h2><img src="images/logo_with_bg.svg" className="h-12 w-auto mb-2" alt="CAIMED Logo" />
+                  <p className="text-blue-400 text-[10px] font-black uppercase tracking-[0.4em]">
+                    Cardiopreventiva
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-slate-200 text-lg font-black tracking-tight">
+                  {paciente.nombre}
+                </p>
+                <p className="text-slate-600 text-[10px] uppercase tracking-[0.2em] font-bold">
+                  {paciente.fechaReporte}
+                </p>
+              </div>
+            </div>
+
+            <div className="px-10 md:px-14 py-10 flex-grow relative z-10 flex flex-col justify-center">
+              <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700 rounded-[3rem] p-12 shadow-2xl relative overflow-hidden mb-12">
+                <div className="absolute top-0 right-0 p-12 opacity-[0.03] rotate-12">
+                  <Users className="w-64 h-64" />
+                </div>
+
+                <div className="relative z-10">
+                  <h4 className="text-4xl font-black text-white mb-8 text-center">
+                    Â¿Para quÃ© sirve realmente tu reporte CAIMED?
+                  </h4>
+                  <p className="text-slate-300 text-2xl mb-10 text-center max-w-3xl mx-auto">
+                    Este no es un examen mÃ¡s. Es una herramienta que trabaja para
+                    tres personas a la vez:
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+                    <div className="bg-slate-800/80 border border-slate-600 rounded-3xl p-8 flex flex-col items-center text-center">
+                      <div className="bg-blue-500/20 p-4 rounded-full mb-6">
+                        <User className="w-8 h-8 text-blue-400" />
+                      </div>
+                      <strong className="text-blue-400 text-2xl mb-4 block">
+                        Para ti
+                      </strong>
+                      <p className="text-slate-300 text-lg">
+                        Entiende tu estado cardiovascular con colores y un puntaje
+                        claro. Sin jerga mÃ©dica. Sin confusiÃ³n.
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-800/80 border border-slate-600 rounded-3xl p-8 flex flex-col items-center text-center">
+                      <div className="bg-blue-500/20 p-4 rounded-full mb-6">
+                        <Stethoscope className="w-8 h-8 text-blue-400" />
+                      </div>
+                      <strong className="text-blue-400 text-2xl mb-4 block">
+                        Para tu mÃ©dico
+                      </strong>
+                      <p className="text-slate-300 text-lg">
+                        Una guÃ­a clÃ­nica actualizada para monitorear tu evoluciÃ³n
+                        y ajustar tu plan de cuidado.
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-800/80 border border-slate-600 rounded-3xl p-8 flex flex-col items-center text-center">
+                      <div className="bg-blue-500/20 p-4 rounded-full mb-6">
+                        <Heart className="w-8 h-8 text-blue-400" />
+                      </div>
+                      <strong className="text-blue-400 text-2xl mb-4 block">
+                        Para tu familia
+                      </strong>
+                      <p className="text-slate-300 text-lg">
+                        Visibilidad real de tu progreso â€”para que puedan apoyarte
+                        de la manera correcta.
+                      </p>
+                    </div>
+                  </div>
+
+                  <blockquote className="border-l-8 border-blue-500 pl-8 py-6 italic text-slate-300 text-3xl bg-blue-900/20 rounded-r-3xl shadow-lg">
+                    "Al igual que llevas tu carro al taller cada 10.000 kilÃ³metros
+                    â€”aunque estÃ© funcionando bienâ€” tu salud cardiovascular
+                    necesita mantenimiento preventivo. No esperes a que el motor
+                    falle. Ese es el principio de la medicina cardiopreventiva."
+                    <span className="block mt-6 text-blue-400 font-black not-italic text-2xl uppercase tracking-wider">
+                      â€” Equipo CAIMED
+                    </span>
+                  </blockquote>
+
+                  <p className="mt-12 text-white font-black text-3xl text-center bg-gradient-to-r from-slate-800 to-slate-900 py-8 rounded-3xl border border-slate-700 shadow-2xl">
+                    DiseÃ±ado para personas como tÃº. Para el{" "}
+                    <span className="text-blue-400">
+                      {paciente.nombre.split(" ")[0]}
+                    </span>{" "}
+                    que quiere llegar lejos â€”con el motor en perfectas
+                    condiciones.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-r from-blue-700 to-blue-600 rounded-[2.5rem] p-14 flex flex-col md:flex-row items-center justify-between gap-10 shadow-3xl shadow-blue-600/30 border border-blue-400/20 relative overflow-hidden group">
+                <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.05)_50%,transparent_75%)] bg-[length:250%_250%] animate-[shimmer_5s_infinite] pointer-events-none"></div>
+                <div className="text-center md:text-left relative z-10">
+                  <h4 className="text-4xl font-black text-white mb-4 tracking-tighter">
+                    {getMaiScript().ctaText}
+                  </h4>
+                  <p className="text-blue-100 text-2xl font-medium opacity-90">
+                    Ãšnete al programa de{" "}
+                    <strong>Medicina Cardiopreventiva</strong> hoy mismo.
+                  </p>
+                </div>
+                <a
+                  href="https://caimed.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-white text-blue-600 px-14 py-6 rounded-[2rem] font-black uppercase tracking-[0.2em] text-lg hover:bg-slate-50 hover:scale-105 transition-all shadow-2xl flex items-center gap-4 relative z-10"
+                >
+                  Empezar Ahora <ExternalLink className="w-6 h-6" />
+                </a>
+              </div>
+            </div>
+
+            <footer className="p-10 flex flex-col items-center gap-3 border-t border-slate-800 bg-slate-950/30">
+              <div className="flex items-center gap-3 opacity-60 mb-2">
+                <div className="h-1.5 w-1.5 rounded-full bg-blue-400"></div>
+                <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">
+                  Caimed Â· Tu Futuro Cardiovascular
+                </p>
+              </div>
+              <p className="text-[10px] text-slate-600 text-center max-w-3xl italic leading-relaxed">
+                Este reporte corresponde a una evaluaciÃ³n preliminar digital; para
+                confirmar hallazgos y diseÃ±ar un plan personalizado se requiere
+                valoraciÃ³n integral en nuestras sedes.
+              </p>
+            </footer>
+          </div>
+        </div>
+        <style>{`
+        @keyframes shimmer { 0% { background-position: -125% -125%; } 100% { background-position: 125% 125%; } }
+      `}</style>
+      </div>
+    );
+}
+
+
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+
+</html>! *cascade08!"*cascade08"Ö *cascade08Öî*cascade08îä *cascade08äì*cascade08ì *cascade08”*cascade08”© *cascade08©±*cascade08±Õ *cascade08ÕÛ*cascade08ÛŞ *cascade08Şß*cascade08ßó *cascade08óû*cascade08û’ *cascade08’˜*cascade08˜› *cascade08›œ*cascade08œ° *cascade08°¸*cascade08¸Î *cascade08ÎÔ*cascade08Ô× *cascade08×Ø*cascade08Øô *cascade08ôü*cascade08ü™ *cascade08™Ÿ*cascade08Ÿ¢ *cascade08¢£*cascade08£¸ *cascade08¸À*cascade08Àİ *cascade08İã*cascade08ãÿ *cascade08ÿ€	*cascade08€	¯	 *cascade08¯	°	*cascade08°	™ *cascade08™š*cascade08šâ *cascade08ââ*cascade08âß *cascade08ßß*cascade08ß« *cascade08«¯*cascade08¯™ *cascade08™›*cascade08›Â *cascade08ÂÄ*cascade08ÄÇ *cascade08ÇÉ*cascade08É°! *cascade08°!²!*cascade08²!µ! *cascade08µ!·!*cascade08·!$ *cascade08$$*cascade08$“$ *cascade08“$•$*cascade08•$Ü& *cascade08Ü&Ş&*cascade08Ş&á& *cascade08á&ã&*cascade08ã&±) *cascade08±)³)*cascade08³)¶) *cascade08¶)¸)*cascade08¸)ğ+ *cascade08ğ+ò+*cascade08ò+õ+ *cascade08õ+÷+*cascade08÷+Æ. *cascade08Æ.È.*cascade08È.Ë. *cascade08Ë.Í.*cascade08Í.1 *cascade0811*cascade081“1 *cascade08“1•1*cascade08•1Ï3 *cascade08Ï3Ñ3*cascade08Ñ3Ô3 *cascade08Ô3Ö3*cascade08Ö36 *cascade086’6*cascade08’6”6 *cascade08”6˜6*cascade08˜6œ6 *cascade08œ6 6*cascade08 6Î6 *cascade08Î6Ò6*cascade08Ò6‚7 *cascade08‚7†7*cascade08†7Ï7 *cascade08Ï7Ó7*cascade08Ó7“8 *cascade08“8—8*cascade08—8ß8 *cascade08ß8ã8*cascade08ã8¡9 *cascade08¡9¥9*cascade08¥9Ô9 *cascade08Ô9Ø9*cascade08Ø9™: *cascade08™::*cascade08:â: *cascade08â:æ:*cascade08æ:ª; *cascade08ª;®;*cascade08®;ë; *cascade08ë;ï;*cascade08ï;ó; *cascade08ó;÷;*cascade08÷;«< *cascade08«<¯<*cascade08¯<È< *cascade08È<Ì<*cascade08Ì<í< *cascade08í<ñ<*cascade08ñ<‰= *cascade08‰==*cascade08=¢= *cascade08¢=¦=*cascade08¦=µ= *cascade08µ=¹=*cascade08¹=Ğ= *cascade08Ğ=Ô=*cascade08Ô=Œ> *cascade08Œ>>*cascade08>¨> *cascade08¨>¬>*cascade08¬>°> *cascade08°>´>*cascade08´>à> *cascade08à>ä>*cascade08ä>ğ> *cascade08ğ>ó>*cascade08ó>÷> *cascade08÷>ø>*cascade08ø>Ä? *cascade08Ä?È?*cascade08È?†@ *cascade08†@Š@*cascade08Š@‘@ *cascade08‘@•@*cascade08•@¥@ *cascade08¥@©@*cascade08©@à@ *cascade08à@ä@*cascade08ä@™A *cascade08™AA*cascade08AŸA *cascade08ŸA£A*cascade08£A©A *cascade08©A­A*cascade08­A›B *cascade08›BŸB*cascade08ŸBÒB *cascade08ÒBÕB*cascade08ÕBÖB *cascade08ÖB×B*cascade08×BC *cascade08C“C*cascade08“CÑC *cascade08ÑCÕC*cascade08ÕCšD *cascade08šDD*cascade08D¾D *cascade08¾DÂD*cascade08ÂDÆD *cascade08ÆDÊD*cascade08ÊD¼E *cascade08¼EÀE*cascade08ÀEİE *cascade08İEáE*cascade08áEÿE *cascade08ÿEF*cascade08F…F *cascade08…F‡F*cascade08‡F¦F *cascade08¦F©F*cascade08©FªF *cascade08ªF«F*cascade08«FóF *cascade08óFöF*cascade08öFüF *cascade08üFıF*cascade08ıFÄG *cascade08ÄGÈG*cascade08ÈG÷G *cascade08÷GøG*cascade08øGüG *cascade08üGÿG*cascade08ÿG H *cascade08 H¢H*cascade08¢H£H *cascade08£H¥H*cascade08¥HóH *cascade08óH÷H*cascade08÷H¸I *cascade08¸I»I*cascade08»IÁI *cascade08ÁIÂI*cascade08ÂIöI *cascade08öIúI*cascade08úIJ *cascade08JŸJ*cascade08ŸJ¥J *cascade08¥J¨J*cascade08¨JÅJ *cascade08ÅJÇJ*cascade08ÇJÍJ *cascade08ÍJÏJ*cascade08ÏJëJ *cascade08ëJîJ*cascade08îJôJ *cascade08ôJõJ*cascade08õJ‘K *cascade08‘K•K*cascade08•K½K *cascade08½KÁK*cascade08ÁKÌK *cascade08ÌKĞK*cascade08ĞKòK *cascade08òKóK*cascade08óKùK *cascade08ùKüK*cascade08üK™L *cascade08™L›L*cascade08›L¡L *cascade08¡L£L*cascade08£L¿L *cascade08¿LÂL*cascade08ÂLÈL *cascade08ÈLÉL*cascade08ÉLÕL *cascade08ÕLÙL*cascade08ÙLìL *cascade08ìLíL*cascade08íLóL *cascade08óLöL*cascade08öLM *cascade08MM*cascade08M‘M *cascade08‘M“M*cascade08“M³M *cascade08³MµM*cascade08µMN *cascade08N‘N*cascade08‘NÌN *cascade08ÌNÏN*cascade08ÏNÕN *cascade08ÕNÖN*cascade08ÖNßN *cascade08ßNáN*cascade08áNÁO *cascade08ÁOÃO*cascade08ÃOüO *cascade08üO€P*cascade08€P‚P *cascade08‚P„P*cascade08„PˆP *cascade08ˆPŠP*cascade08ŠPP *cascade08P‘P*cascade08‘P¹P *cascade08¹P½P*cascade08½PQ *cascade08Q‘Q*cascade08‘QÕQ *cascade08ÕQÖQ*cascade08ÖQÜQ *cascade08ÜQßQ*cascade08ßQ‘R *cascade08‘R“R*cascade08“R—R *cascade08—R™R*cascade08™R¿R *cascade08¿RÃR*cascade08ÃRÚR *cascade08ÚRÜR*cascade08ÜRªS *cascade08ªS¬S*cascade08¬S„T *cascade08„T†T*cascade08†T¸T *cascade08¸T»T*cascade08»TÁT *cascade08ÁTÂT*cascade08ÂTËT *cascade08ËTÍT*cascade08ÍTƒU *cascade08ƒU…U*cascade08…UÂU *cascade08ÂUÄU*cascade08ÄU…V *cascade08…V‡V*cascade08‡V¹V *cascade08¹VºV*cascade08ºVğV *cascade08ğVñV*cascade08ñVîW *cascade08îWğW*cascade08ğWòW *cascade08òWóW*cascade08óWıW *cascade08ıWşW*cascade08şW§X *cascade08§X©X*cascade08©XªY *cascade08ªY¬Y*cascade08¬YZ *cascade08ZŸZ*cascade08ŸZ©Z *cascade08©ZªZ*cascade08ªZ [ *cascade08 [¢[*cascade08¢[¬[ *cascade08¬[®[*cascade08®[´[ *cascade08´[¶[*cascade08¶[¹[ *cascade08¹[½[*cascade08½[Û[ *cascade08Û[ß[*cascade08ß[°\ *cascade08°\´\*cascade08´\ü\ *cascade08ü\€]*cascade08€]¯] *cascade08¯]²]*cascade08²]¶] *cascade08¶]·]*cascade08·]Æ] *cascade08Æ]Ê]*cascade08Ê]ú] *cascade08ú]ş]*cascade08ş]Ñ^ *cascade08Ñ^Ò^*cascade08Ò^Ø^ *cascade08Ø^Û^*cascade08Û^°_ *cascade08°_´_*cascade08´_ò_ *cascade08ò_ö_*cascade08ö_²` *cascade08²`¶`*cascade08¶`ã` *cascade08ã`ç`*cascade08ç`Ša *cascade08Šaa*cascade08a©a *cascade08©a«a*cascade08«a­a *cascade08­a®a*cascade08®aÏa *cascade08ÏaÒa*cascade08Òaõa *cascade08õaöa*cascade08öaøa *cascade08øaúa*cascade08úašb *cascade08šbœb*cascade08œbÀb *cascade08ÀbÂb*cascade08ÂbÄb *cascade08ÄbÅb*cascade08ÅbÔb *cascade08ÔbÖb*cascade08Öbçb *cascade08çbëb*cascade08ëbûb *cascade08ûbÿb*cascade08ÿbƒc *cascade08ƒc‡c*cascade08‡c‹c *cascade08‹cc*cascade08cÀc *cascade08ÀcÂc*cascade08ÂcÛc *cascade08Ûcİc*cascade08İcˆd *cascade08ˆdŠd*cascade08Šd¬d *cascade08¬d®d*cascade08®dÖd *cascade08ÖdØd*cascade08ØdŠe *cascade08ŠeŒe*cascade08Œe¯e *cascade08¯e±e*cascade08±eæe *cascade08æeçe*cascade08çeëe *cascade08ëeìe*cascade08ìešf *cascade08šfœf*cascade08œf´f *cascade08´f¶f*cascade08¶fñf *cascade08ñfóf*cascade08óf g *cascade08 g¢g*cascade08¢gèg *cascade08ègég*cascade08égíg *cascade08ígîg*cascade08îgúg *cascade08úgşg*cascade08şg‚h *cascade08‚h†h*cascade08†h¤i *cascade08¤i¨i*cascade08¨iÓi *cascade08ÓiÕi*cascade08Õiûi *cascade08ûiıi*cascade08ıi£j *cascade08£j¥j*cascade08¥j»j *cascade08»j¾j*cascade08¾j¿j *cascade08¿jÀj*cascade08ÀjÄj *cascade08ÄjÈj*cascade08Èjùj *cascade08ùjúj*cascade08újşj *cascade08şjÿj*cascade08ÿj™l *cascade08™l›l*cascade08›l½m *cascade08½m¿m*cascade08¿mÂn *cascade08ÂnÆn*cascade08ÆnÖn *cascade08ÖnÚn*cascade08Únôn *cascade08ônõn*cascade08õno *cascade08o…o*cascade08…o–o *cascade08–ošo*cascade08šo¡o *cascade08¡o¥o*cascade08¥o­o *cascade08­o®o*cascade08®o¶o *cascade08¶oºo*cascade08ºoÉo *cascade08ÉoÍo*cascade08Íoq *cascade08q’q*cascade08’q¼q *cascade08¼q¿q*cascade08¿qÇq *cascade08ÇqÈq*cascade08ÈqÎr *cascade08ÎrÒr*cascade08Òr‡s *cascade08‡s‹s*cascade08‹s’s *cascade08’s“s*cascade08“s›s *cascade08›ss*cascade08s¾s *cascade08¾sÂs*cascade08Âs t *cascade08 t£t*cascade08£t¯t *cascade08¯t°t*cascade08°tŞt *cascade08Ştât*cascade08âtçt *cascade08çtët*cascade08ëtÀu *cascade08ÀuÁu*cascade08ÁuÍu *cascade08ÍuĞu*cascade08Ğuõu *cascade08õuùu*cascade08ùuÿu *cascade08ÿu‚v*cascade08‚vŠv *cascade08Šv‹v*cascade08‹v’v *cascade08’v–v*cascade08–v¤v *cascade08¤v¨v*cascade08¨vw *cascade08w’w*cascade08’wšw *cascade08šwœw*cascade08œwéw *cascade08éwíw*cascade08íw‡x *cascade08‡x‹x*cascade08‹xx *cascade08x‘x*cascade08‘x™x *cascade08™xœx*cascade08œxŞx *cascade08Şxâx*cascade08âx•y *cascade08•y˜y*cascade08˜y y *cascade08 y¡y*cascade08¡y¦y *cascade08¦yªy*cascade08ªyôy *cascade08ôyøy*cascade08øyz *cascade08z’z*cascade08’zšz *cascade08šzœz*cascade08œz¡z *cascade08¡z¢z*cascade08¢zÅz *cascade08ÅzÇz*cascade08ÇzÑz *cascade08ÑzÓz*cascade08Ózüz *cascade08üz€{*cascade08€{Œ{ *cascade08Œ{{*cascade08{·| *cascade08·|»|*cascade08»|¿| *cascade08¿|Ã|*cascade08Ã|Ù| *cascade08Ù|Û|*cascade08Û|ç| *cascade08ç|é|*cascade08é|ì| *cascade08ì|ğ|*cascade08ğ|ˆ} *cascade08ˆ}Œ}*cascade08Œ}¼~ *cascade08¼~À~*cascade08À~Ä~ *cascade08Ä~È~*cascade08È~ê~ *cascade08ê~î~*cascade08î~ñ~ *cascade08ñ~õ~*cascade08õ~ *cascade08’*cascade08’• *cascade08•™*cascade08™ª *cascade08ª®*cascade08®¸ *cascade08¸¼*cascade08¼Á *cascade08ÁÅ*cascade08ÅÑ *cascade08ÑÕ*cascade08Õì *cascade08ìí*cascade08íõ *cascade08õö*cascade08öş *cascade08şÿ*cascade08ÿƒ€ *cascade08ƒ€„€*cascade08„€Ë… *cascade08Ë…Í…*cascade08Í…Ô… *cascade08Ô…Ø…*cascade08Ø…ã… *cascade08ã…ç…*cascade08ç…ş… *cascade08ş…ÿ…*cascade08ÿ…—† *cascade08—†˜†*cascade08˜† † *cascade08 †¢†*cascade08¢†Æˆ *cascade08ÆˆÈˆ*cascade08Èˆ¼‰ *cascade08¼‰¾‰*cascade08¾‰Ê‰ *cascade08Ê‰Ì‰*cascade08Ì‰Ò‰ *cascade08Ò‰Ö‰*cascade08Ö‰ç‰ *cascade08ç‰ë‰*cascade08ë‰šŠ *cascade08šŠŠ*cascade08ŠÛŠ *cascade08ÛŠßŠ*cascade08ßŠ‹ *cascade08‹”‹*cascade08”‹¹‹ *cascade08¹‹½‹*cascade08½‹Æ‹ *cascade08Æ‹È‹*cascade08È‹Î‹ *cascade08Î‹Ğ‹*cascade08Ğ‹®Œ *cascade08®Œ²Œ*cascade08²Œ‚ *cascade08‚†*cascade08†ª *cascade08ª«*cascade08«µ *cascade08µ¸*cascade08¸÷ *cascade08÷û*cascade08û€ *cascade08€ƒ*cascade08ƒ‹ *cascade08‹Œ*cascade08Œ× *cascade08×Û*cascade08Ûâ *cascade08âã*cascade08ãç *cascade08çê*cascade08êï *cascade08ïó*cascade08óõ *cascade08õù*cascade08ùˆ *cascade08ˆŒ*cascade08Œ‘ *cascade08‘“*cascade08“µ *cascade08µ·*cascade08·” *cascade08”•*cascade08•— *cascade08—˜*cascade08˜À *cascade08ÀÂ*cascade08Âƒ‘ *cascade08ƒ‘…‘*cascade08…‘¯‘ *cascade08¯‘±‘*cascade08±‘Ü‘ *cascade08Ü‘Ş‘*cascade08Ş‘’ *cascade08’’*cascade08’¢’ *cascade08¢’£’*cascade08£’à’ *cascade08à’â’*cascade08â’Š“ *cascade08Š“Œ“*cascade08Œ“¤“ *cascade08¤“¦“*cascade08¦“Á“ *cascade08Á“Ã“*cascade08Ã“å“ *cascade08å“ç“*cascade08ç“˜” *cascade08˜”š”*cascade08š”²” *cascade08²”´”*cascade08´”ù” *cascade08ù”ú”*cascade08ú”€• *cascade08€••*cascade08•Š• *cascade08Š•Œ•*cascade08Œ•°• *cascade08°•²•*cascade08²•¾• *cascade08¾•À•*cascade08À•Ã• *cascade08Ã•Å•*cascade08Å•í• *cascade08í•î•*cascade08î•ò• *cascade08ò•ó•*cascade08ó• – *cascade08 –¢–*cascade08¢–×– *cascade08×–Ù–*cascade08Ù–û– *cascade08û–ü–*cascade08ü–€— *cascade08€——*cascade08—£— *cascade08£—¥—*cascade08¥—Ù— *cascade08Ù—Û—*cascade08Û—‰˜ *cascade08‰˜‹˜*cascade08‹˜š˜ *cascade08š˜œ˜*cascade08œ˜±˜ *cascade08±˜²˜*cascade08²˜¸˜ *cascade08¸˜¹˜*cascade08¹˜à˜ *cascade08à˜â˜*cascade08â˜™ *cascade08™‘™*cascade08‘™¨™ *cascade08¨™ª™*cascade08ª™®™ *cascade08®™°™*cascade08°™å™ *cascade08å™æ™*cascade08æ™ê™ *cascade08ê™ë™*cascade08ë™šš *cascade08ššœš*cascade08œšªš *cascade08ªš¬š*cascade08¬šáš *cascade08ášãš*cascade08ãšˆ› *cascade08ˆ›Š›*cascade08Š›¼› *cascade08¼›½›*cascade08½›Ã› *cascade08Ã›Ä›*cascade08Ä›ê› *cascade08ê›ì›*cascade08ì›ı› *cascade08ı›ÿ›*cascade08ÿ›¶œ *cascade08¶œ¸œ*cascade08¸œáœ *cascade08áœãœ*cascade08ãœ™ *cascade08™›*cascade08›Æ *cascade08ÆÈ*cascade08ÈÌ *cascade08ÌÎ*cascade08Î *cascade08‚*cascade08‚ˆ *cascade08ˆ‰*cascade08‰Ô *cascade08ÔÖ*cascade08Öÿ *cascade08ÿŸ*cascade08ŸµŸ *cascade08µŸ·Ÿ*cascade08·Ÿ»Ÿ *cascade08»Ÿ½Ÿ*cascade08½ŸçŸ *cascade08çŸèŸ*cascade08èŸğŸ *cascade08ğŸñŸ*cascade08ñŸ”  *cascade08” – *cascade08– å  *cascade08å ç *cascade08ç ¨¡ *cascade08¨¡©¡*cascade08©¡±¡ *cascade08±¡²¡*cascade08²¡ã¡ *cascade08ã¡å¡*cascade08å¡ò¡ *cascade08ò¡ô¡*cascade08ô¡—¢ *cascade08—¢™¢*cascade08™¢«¢ *cascade08«¢­¢*cascade08­¢°¢ *cascade08°¢²¢*cascade08²¢ì¢ *cascade08ì¢î¢*cascade08î¢ñ¢ *cascade08ñ¢ó¢*cascade08ó¢Ù£ *cascade08Ù£Û£*cascade08Û£ñ£ *cascade08ñ£ó£*cascade08ó£²¤ *cascade08²¤´¤*cascade08´¤é¤ *cascade08é¤ë¤*cascade08ë¤ø¤ *cascade08ø¤ú¤*cascade08ú¤‘¥ *cascade08‘¥’¥*cascade08’¥š¥ *cascade08š¥›¥*cascade08›¥«¥ *cascade08«¥­¥*cascade08­¥°¥ *cascade08°¥²¥*cascade08²¥Ù¥ *cascade08Ù¥Û¥*cascade08Û¥à¥ *cascade08à¥â¥*cascade08â¥€¦ *cascade08€¦¦*cascade08¦…¦ *cascade08…¦†¦*cascade08†¦Ó¦ *cascade08Ó¦Õ¦*cascade08Õ¦ç¦ *cascade08ç¦é¦*cascade08é¦´§ *cascade08´§¶§*cascade08¶§ü§ *cascade08ü§ş§*cascade08ş§—¨ *cascade08—¨˜¨*cascade08˜¨¨ *cascade08¨Ÿ¨*cascade08Ÿ¨Ğ¨ *cascade08Ğ¨Ò¨*cascade08Ò¨Õ¨ *cascade08Õ¨×¨*cascade08×¨ï¨ *cascade08ï¨ñ¨*cascade08ñ¨»© *cascade08»©½©*cascade08½©ñ© *cascade08ñ©ò©*cascade08ò©ö© *cascade08ö©÷©*cascade08÷©”ª *cascade08”ª–ª*cascade08–ª¯ª *cascade08¯ª±ª*cascade08±ªËª *cascade08ËªÌª*cascade08ÌªĞª *cascade08ĞªÑª*cascade08ÑªÚª *cascade08ÚªÜª*cascade08Üªïª *cascade08ïªñª*cascade08ñª‘« *cascade08‘«“«*cascade08“«¢« *cascade08¢«¤«*cascade08¤«¹« *cascade08¹«º«*cascade08º«À« *cascade08À«Á«*cascade08Á«è« *cascade08è«ê«*cascade08ê«—¬ *cascade08—¬™¬*cascade08™¬»¬ *cascade08»¬½¬*cascade08½¬æ¬ *cascade08æ¬è¬*cascade08è¬ë¬ *cascade08ë¬í¬*cascade08í¬ö¬ *cascade08ö¬ø¬*cascade08ø¬½­ *cascade08½­¿­*cascade08¿­ç­ *cascade08ç­è­*cascade08è­é­ *cascade08é­ê­*cascade08ê­÷­ *cascade08÷­ø­*cascade08ø­ù­ *cascade08ù­ú­*cascade08ú­ü­ *cascade08ü­ş­*cascade08ş­ ® *cascade08 ®¢®*cascade08¢®Ğ® *cascade08Ğ®Ñ®*cascade08Ñ®Ò® *cascade08Ò®Ó®*cascade08Ó®ä® *cascade08ä®å®*cascade08å®æ® *cascade08æ®ç®*cascade08ç®é® *cascade08é®ë®*cascade08ë®¯ *cascade08¯¯*cascade08¯É¯ *cascade08É¯Ê¯*cascade08Ê¯Ì¯ *cascade08Ì¯Í¯*cascade08Í¯‹° *cascade08‹°°*cascade08°Å° *cascade08Å°Ç°*cascade08Ç°ƒ± *cascade08ƒ±…±*cascade08…±Å± *cascade08Å±Ç±*cascade08Ç±ç± *cascade08ç±è±*cascade08è±ê± *cascade08ê±ë±*cascade08ë±î± *cascade08î±ğ±*cascade08ğ±®² *cascade08®²°²*cascade08°²Ö² *cascade08Ö²Ø²*cascade08Ø²Û² *cascade08Û²İ²*cascade08İ²—³ *cascade08—³™³*cascade08™³·³ *cascade08·³¹³*cascade08¹³¼³ *cascade08¼³¾³*cascade08¾³ş³ *cascade08ş³€´*cascade08€´¡´ *cascade08¡´£´*cascade08£´¦´ *cascade08¦´§´*cascade08§´©´ *cascade08©´ª´*cascade08ª´à´ *cascade08à´â´*cascade08â´ù´ *cascade08ù´ú´*cascade08ú´û´ *cascade08û´ü´*cascade08ü´Šµ *cascade08Šµ‹µ*cascade08‹µŒµ *cascade08Œµµ*cascade08µ•µ *cascade08•µ—µ*cascade08—µ°µ *cascade08°µ±µ*cascade08±µ²µ *cascade08²µ³µ*cascade08³µÁµ *cascade08ÁµÂµ*cascade08ÂµÃµ *cascade08ÃµÄµ*cascade08ÄµÌµ *cascade08ÌµÎµ*cascade08Îµçµ *cascade08çµèµ*cascade08èµéµ *cascade08éµêµ*cascade08êµøµ *cascade08øµùµ*cascade08ùµúµ *cascade08úµûµ*cascade08ûµƒ¶ *cascade08ƒ¶…¶*cascade08…¶¶ *cascade08¶Ÿ¶*cascade08Ÿ¶ ¶ *cascade08 ¶¡¶*cascade08¡¶¯¶ *cascade08¯¶°¶*cascade08°¶±¶ *cascade08±¶²¶*cascade08²¶»¶ *cascade08»¶¼¶*cascade08¼¶¾¶ *cascade08¾¶¿¶*cascade08¿¶Ñ¶ *cascade08Ñ¶Ó¶*cascade08Ó¶ƒ· *cascade08ƒ·…·*cascade08…·—· *cascade08—·˜·*cascade08˜·™· *cascade08™·š·*cascade08š·Ÿ· *cascade08Ÿ· ·*cascade08 ·¸· *cascade08¸·º·*cascade08º·ø· *cascade08ø·ù·*cascade08ù·ƒ¸ *cascade08ƒ¸„¸*cascade08„¸™¸ *cascade08™¸›¸*cascade08›¸£¸ *cascade08£¸¥¸*cascade08¥¸·¸ *cascade08·¸¹¸*cascade08¹¸ò¸ *cascade08ò¸ô¸*cascade08ô¸†¹ *cascade08†¹‡¹*cascade08‡¹¹ *cascade08¹¹*cascade08¹¥¹ *cascade08¥¹§¹*cascade08§¹Ø¹ *cascade08Ø¹Ú¹*cascade08Ú¹º *cascade08º‚º*cascade08‚ºŠº *cascade08Šº‹º*cascade08‹º´º *cascade08´º¶º*cascade08¶ººº *cascade08ºº¼º*cascade08¼ºÇº *cascade08ÇºÉº*cascade08Éºİº *cascade08İºßº*cascade08ßºëº *cascade08ëºíº*cascade08íºÊ» *cascade08Ê»Ì»*cascade08Ì»Ï» *cascade08Ï»Ñ»*cascade08Ñ»ë» *cascade08ë»í»*cascade08í»º¼ *cascade08º¼¼¼*cascade08¼¼¿¼ *cascade08¿¼À¼*cascade08À¼Ä¼ *cascade08Ä¼Å¼*cascade08Å¼È¼ *cascade08È¼Ê¼*cascade08Ê¼Ş¼ *cascade08Ş¼à¼*cascade08à¼†½ *cascade08†½ˆ½*cascade08ˆ½‹½ *cascade08‹½½*cascade08½Ş½ *cascade08Ş½à½*cascade08à½é½ *cascade08é½ë½*cascade08ë½‰¾ *cascade08‰¾‹¾*cascade08‹¾£¾ *cascade08£¾¥¾*cascade08¥¾á¾ *cascade08á¾ã¾*cascade08ã¾³¿ *cascade08³¿µ¿*cascade08µ¿ŠÀ *cascade08ŠÀŒÀ*cascade08ŒÀµÀ *cascade08µÀ·À*cascade08·ÀÈÀ *cascade08ÈÀÉÀ*cascade08ÉÀÏÀ *cascade08ÏÀĞÀ*cascade08ĞÀ›Á *cascade08›ÁÁ*cascade08Á¿Á *cascade08¿ÁÁÁ*cascade08ÁÁÉÁ *cascade08ÉÁËÁ*cascade08ËÁáÁ *cascade08áÁãÁ*cascade08ãÁ™Â *cascade08™ÂšÂ*cascade08šÂœÂ *cascade08œÂÂ*cascade08Â¯Â *cascade08¯Â±Â*cascade08±ÂñÂ *cascade08ñÂóÂ*cascade08óÂ”Ã *cascade08”Ã•Ã*cascade08•Ã—Ã *cascade08—Ã˜Ã*cascade08˜ÃÙÃ *cascade08ÙÃÛÃ*cascade08ÛÃíÃ *cascade08íÃïÃ*cascade08ïÃÄ *cascade08ÄŸÄ*cascade08ŸÄ¦Ä *cascade08¦Ä¨Ä*cascade08¨ÄµÄ *cascade08µÄ¶Ä*cascade08¶Ä¼Ä *cascade08¼Ä½Ä*cascade08½ÄĞÄ *cascade08ĞÄÒÄ*cascade08ÒÄëÄ *cascade08ëÄíÄ*cascade08íÄŒÅ *cascade08ŒÅÅ*cascade08Å’Å *cascade08’Å”Å*cascade08”Å½Å *cascade08½Å¿Å*cascade08¿ÅûÅ *cascade08ûÅıÅ*cascade08ıÅ“Æ *cascade08“Æ•Æ*cascade08•ÆÔÆ *cascade08ÔÆÕÆ*cascade08ÕÆÛÆ *cascade08ÛÆÜÆ*cascade08ÜÆÇ *cascade08Ç’Ç*cascade08’ÇŸÇ *cascade08ŸÇ¡Ç*cascade08¡ÇÀÇ *cascade08ÀÇÂÇ*cascade08ÂÇÒÇ *cascade08ÒÇÔÇ*cascade08ÔÇ×Ç *cascade08×ÇØÇ*cascade08ØÇŞÇ *cascade08ŞÇßÇ*cascade08ßÇÈ *cascade08ÈÈ*cascade08È•È *cascade08•È—È*cascade08—ÈÚÈ *cascade08ÚÈÜÈ*cascade08ÜÈ†É *cascade08†ÉˆÉ*cascade08ˆÉÀÉ *cascade08ÀÉÁÉ*cascade08ÁÉÅÉ *cascade08ÅÉÆÉ*cascade08ÆÉÊÉ *cascade08ÊÉÌÉ*cascade08ÌÉåÉ *cascade08åÉçÉ*cascade08çÉÊ *cascade08Ê’Ê*cascade08’Ê”Ê *cascade08”Ê–Ê*cascade08–ÊÊ *cascade08ÊÊ*cascade08Ê¢Ê *cascade08¢Ê£Ê*cascade08£ÊªÊ *cascade08ªÊ¬Ê*cascade08¬Ê»Ê *cascade08»Ê½Ê*cascade08½ÊĞÊ *cascade08ĞÊÑÊ*cascade08ÑÊÕÊ *cascade08ÕÊÖÊ*cascade08ÖÊíÊ *cascade08íÊïÊ*cascade08ïÊşÊ *cascade08şÊ€Ë*cascade08€Ë“Ë *cascade08“Ë•Ë*cascade08•ËšË *cascade08šËœË*cascade08œËØË *cascade08ØËÙË*cascade08ÙËÛË *cascade08ÛËÜË*cascade08ÜËîË *cascade08îËğË*cascade08ğËÌ *cascade08ÌŸÌ*cascade08ŸÌÎÌ *cascade08ÎÌĞÌ*cascade08ĞÌÓÌ *cascade08ÓÌÔÌ*cascade08ÔÌØÌ *cascade08ØÌÙÌ*cascade08ÙÌÜÌ *cascade08ÜÌŞÌ*cascade08ŞÌıÌ *cascade08ıÌÿÌ*cascade08ÿÌ–Í *cascade08–Í˜Í*cascade08˜ÍĞÍ *cascade08ĞÍÑÍ*cascade08ÑÍÙÍ *cascade08ÙÍÚÍ*cascade08ÚÍàÍ *cascade08àÍâÍ*cascade08âÍşÍ *cascade08şÍ€Î*cascade08€Î½Î *cascade08½Î¿Î*cascade08¿ÎÂÎ *cascade08ÂÎÄÎ*cascade08ÄÎ÷Î *cascade08÷ÎøÎ*cascade08øÎşÎ *cascade08şÎÿÎ*cascade08ÿÎÏ *cascade08ÏÏ*cascade08Ï·Ï *cascade08·Ï¹Ï*cascade08¹ÏÃÏ *cascade08ÃÏÄÏ*cascade08ÄÏÎÏ *cascade08ÎÏÏÏ*cascade08ÏÏñÏ *cascade08ñÏóÏ*cascade08óÏ€Ğ *cascade08€Ğ‚Ğ*cascade08‚ĞĞ *cascade08Ğ Ğ*cascade08 ĞßĞ *cascade08ßĞáĞ*cascade08áĞúĞ *cascade08úĞûĞ*cascade08ûĞƒÑ *cascade08ƒÑ„Ñ*cascade08„ÑÑ *cascade08ÑÑ*cascade08Ñ´Ñ *cascade08´Ñ¶Ñ*cascade08¶Ñ×Ñ *cascade08×ÑÙÑ*cascade08ÙÑøÑ *cascade08øÑúÑ*cascade08úÑÿÑ *cascade08ÿÑ€Ò*cascade08€Ò„Ò *cascade08„Ò…Ò*cascade08…Ò‡Ò *cascade08‡Ò‰Ò*cascade08‰Ò±Ò *cascade08±Ò³Ò*cascade08³ÒíÒ *cascade08íÒïÒ*cascade08ïÒ’Ó *cascade08’Ó”Ó*cascade08”Ó—Ó *cascade08—Ó˜Ó*cascade08˜ÓšÓ *cascade08šÓ›Ó*cascade08›ÓáÓ *cascade08áÓãÓ*cascade08ãÓƒÔ *cascade08ƒÔ…Ô*cascade08…Ô¯Ô *cascade08¯Ô±Ô*cascade08±Ô—Õ *cascade08—Õ™Õ*cascade08™Õ¸Õ *cascade08¸ÕºÕ*cascade08ºÕ§Ö *cascade08§Ö©Ö*cascade08©Ö™× *cascade08™×›×*cascade08›×Ÿ× *cascade08Ÿ× ×*cascade08 ×¢× *cascade08¢×£×*cascade08£×À× *cascade08À×Â×*cascade08Â×ë× *cascade08ë×í×*cascade08í×´Ø *cascade08´Ø¶Ø*cascade08¶ØáØ *cascade08áØãØ*cascade08ãØìØ *cascade08ìØíØ*cascade08íØõØ *cascade08õØöØ*cascade08öØÏÙ *cascade08ÏÙÑÙ*cascade08ÑÙÛ *cascade08ÛƒÛ*cascade08ƒÛ´Û *cascade08´ÛµÛ*cascade08µÛ½Û *cascade08½Û¾Û*cascade08¾Û”Ü *cascade08”Ü–Ü*cascade08–ÜÊİ *cascade08ÊİÌİ*cascade08Ìİ£à *cascade08£à¥à*cascade08¥àğà *cascade08ğàòà*cascade08òàõà *cascade08õàöà*cascade08öàúà *cascade08úàûà*cascade08ûàşà *cascade08şà€á*cascade08€á«á *cascade08«á­á*cascade08­áÃá *cascade08ÃáÅá*cascade08ÅáŠâ *cascade08ŠâŒâ*cascade08Œâ…ã *cascade08…ã‡ã*cascade08‡ãêã *cascade08êãìã*cascade08ìãä *cascade08äƒä*cascade08ƒä£æ *cascade08£æ¤æ*cascade08¤æ¬æ *cascade08¬æ­æ*cascade08­æÔè *cascade08ÔèÖè*cascade08Öè’é *cascade08’é”é*cascade08”é—é *cascade08—é˜é*cascade08˜éé *cascade08éŸé*cascade08Ÿéºé *cascade08ºé¼é*cascade08¼é‹ê *cascade08‹êŒê*cascade08Œê”ê *cascade08”ê•ê*cascade08•êñê *cascade08ñêóê*cascade08óêçë *cascade08çëéë*cascade08éëşë *cascade08şëÿë*cascade08ÿë‡ì *cascade08‡ìˆì*cascade08ˆì¶î *cascade08¶î¸î*cascade08¸îÖğ *cascade08ÖğØğ*cascade08ØğÊñ *cascade08ÊñÌñ*cascade08ÌñÏñ *cascade08ÏñÑñ*cascade08Ññöñ *cascade08öñ÷ñ*cascade08÷ñÿñ *cascade08ÿñ€ò*cascade08€òÒò *cascade08ÒòÔò*cascade08Ôò¿ó *cascade08¿óÁó*cascade08Áó¹ô *cascade08¹ô»ô*cascade08»ôĞô *cascade08ĞôÒô*cascade08ÒôÓö *cascade08ÓöÕö*cascade08ÕöÖø *cascade08ÖøØø*cascade08ØøŸù *cascade08Ÿù¡ù*cascade08¡ù¤ù *cascade08¤ù¥ù*cascade08¥ù«ù *cascade08«ù¬ù*cascade08¬ùĞù *cascade08ĞùÒù*cascade08Òù˜ú *cascade08˜úšú*cascade08šú‡û *cascade08‡û‰û*cascade08‰ûöû *cascade08öûøû*cascade08øûü *cascade08üü*cascade08ü–ü *cascade08–ü—ü*cascade08—ü¯ş *cascade08¯ş±ş*cascade08±şë€ *cascade08ë€í€*cascade08í€³ *cascade08³´*cascade08´º *cascade08º»*cascade08»¾ *cascade08¾À*cascade08Àİ *cascade08İß*cascade08ß³‚ *cascade08³‚µ‚*cascade08µ‚§ƒ *cascade08§ƒ©ƒ*cascade08©ƒ™„ *cascade08™„›„*cascade08›„°„ *cascade08°„²„*cascade08²„Ù† *cascade08Ù†Û†*cascade08Û†Ùˆ *cascade08ÙˆÛˆ*cascade08ÛˆŸ‰ *cascade08Ÿ‰¡‰*cascade08¡‰¤‰ *cascade08¤‰¦‰*cascade08¦‰¾‰ *cascade08¾‰À‰*cascade08À‰†Š *cascade08†ŠˆŠ*cascade08ˆŠôŠ *cascade08ôŠõŠ*cascade08õŠıŠ *cascade08ıŠşŠ*cascade08şŠÛ‹ *cascade08Û‹İ‹*cascade08İ‹ò‹ *cascade08ò‹ô‹*cascade08ô‹† *cascade08†ˆ*cascade08ˆµ *cascade08µ·*cascade08·ò *cascade08òó*cascade08óù *cascade08ùú*cascade08úı *cascade08ıÿ*cascade08ÿ‡‘ *cascade08‡‘‰‘*cascade08‰‘İ‘ *cascade08İ‘ß‘*cascade08ß‘ã‘ *cascade08ã‘å‘*cascade08å‘‹’ *cascade08‹’Œ’*cascade08Œ’’ *cascade08’‘’*cascade08‘’¬’ *cascade08¬’®’*cascade08®’Ş’ *cascade08Ş’à’*cascade08à’ş’ *cascade08ş’€“*cascade08€“†“ *cascade08†“ˆ“*cascade08ˆ“«“ *cascade08«“¬“*cascade08¬“²“ *cascade08²“³“*cascade08³“Û“ *cascade08Û“İ“*cascade08İ“œ” *cascade08œ””*cascade08”Û” *cascade08Û”Ü”*cascade08Ü”â” *cascade08â”ã”*cascade08ã”ù” *cascade08ù”û”*cascade08û”¡• *cascade08¡•£•*cascade08£•È• *cascade08È•Ê•*cascade08Ê•é• *cascade08é•ë•*cascade08ë•Ñ– *cascade08Ñ–Ò–*cascade08Ò–Ü– *cascade08Ü–İ–*cascade08İ–— *cascade08—Ÿ—*cascade08Ÿ—©— *cascade08©—«—*cascade08«—Ò— *cascade08Ò—Ô—*cascade08Ô—”˜ *cascade08”˜–˜*cascade08–˜¦˜ *cascade08¦˜¨˜*cascade08¨˜À˜ *cascade08À˜Â˜*cascade08Â˜ñ˜ *cascade08ñ˜ó˜*cascade08ó˜¯™ *cascade08¯™°™*cascade08°™º™ *cascade08º™»™*cascade08»™†š *cascade08†šˆš*cascade08ˆšÁš *cascade08ÁšÃš*cascade08Ãšèš *cascade08èšêš*cascade08êšìš *cascade08ìšîš*cascade08îšöš *cascade08öš÷š*cascade08÷šıš *cascade08ıšşš*cascade08şšÌ› *cascade08Ì›Î›*cascade08Î›à› *cascade08à›â›*cascade08â›ş› *cascade08ş›ÿ›*cascade08ÿ›ƒœ *cascade08ƒœ„œ*cascade08„œœ *cascade08œ’œ*cascade08’œ¯œ *cascade08¯œ±œ*cascade08±œ¹œ *cascade08¹œ»œ*cascade08»œ¿œ *cascade08¿œÁœ*cascade08ÁœÌœ *cascade08ÌœÎœ*cascade08Îœ» *cascade08»½*cascade08½ô *cascade08ôö*cascade08öòŸ *cascade08òŸôŸ*cascade08ôŸ­  *cascade08­ ¯ *cascade08¯ ¿  *cascade08¿ À *cascade08À È  *cascade08È É *cascade08É Ï  *cascade08Ï Ñ *cascade08Ñ ö  *cascade08ö ø *cascade08ø –¡ *cascade08–¡˜¡*cascade08˜¡Á¡ *cascade08Á¡Ã¡*cascade08Ã¡½£ *cascade08½£¿£*cascade08¿£Á£ *cascade08Á£Ã£*cascade08Ã£í£ *cascade08í£ï£*cascade08ï£¨¤ *cascade08¨¤ª¤*cascade08ª¤¾¤ *cascade08¾¤À¤*cascade08À¤È¤ *cascade08È¤Ê¤*cascade08Ê¤ú¤ *cascade08ú¤ü¤*cascade08ü¤±¥ *cascade08±¥³¥*cascade08³¥É¥ *cascade08É¥Ê¥*cascade08Ê¥Ö¥ *cascade08Ö¥×¥*cascade08×¥“§ *cascade08“§•§*cascade08•§—§ *cascade08—§™§*cascade08™§¶§ *cascade08¶§¸§*cascade08¸§¤¨ *cascade08¤¨¦¨*cascade08¦¨¬¨ *cascade08¬¨­¨*cascade08­¨»¨ *cascade08»¨¼¨*cascade08¼¨é¨ *cascade08é¨ë¨*cascade08ë¨î¨ *cascade08î¨ğ¨*cascade08ğ¨€© *cascade08€©©*cascade08©‹© *cascade08‹©Œ©*cascade08Œ©© *cascade08© ©*cascade08 ©§© *cascade08§©©©*cascade08©©½© *cascade08½©¿©*cascade08¿©Èª *cascade08ÈªÊª*cascade08Êªõª *cascade08õª÷ª*cascade08÷ªüª *cascade08üªşª*cascade08şª—« *cascade08—«™«*cascade08™«ñ« *cascade08ñ«ó«*cascade08ó«õ« *cascade08õ«÷«*cascade08÷«’¬ *cascade08’¬”¬*cascade08”¬À¬ *cascade08À¬Â¬*cascade08Â¬ì¬ *cascade08ì¬î¬*cascade08î¬ü¬ *cascade08ü¬ı¬*cascade08ı¬‰­ *cascade08‰­Š­*cascade08Š­¢­ *cascade08¢­¤­*cascade08¤­§­ *cascade08§­©­*cascade08©­•® *cascade08•®—®*cascade08—®Ë® *cascade08Ë®Í®*cascade08Í®Ï¯ *cascade08Ï¯Ğ¯*cascade08Ğ¯à¯ *cascade08à¯á¯*cascade08á¯¢° *cascade08¢°¤°*cascade08¤°ö° *cascade08ö°ø°*cascade08ø°Š² *cascade08Š²Œ²*cascade08Œ²‘² *cascade08‘²“²*cascade08“²¿³ *cascade08¿³À³*cascade08À³Ô³ *cascade08Ô³Õ³*cascade08Õ³Ş³ *cascade08Ş³à³*cascade08à³«´ *cascade08«´­´*cascade08­´µ *cascade08µ’µ*cascade08’µãµ *cascade08ãµåµ*cascade08åµèµ *cascade08èµéµ*cascade08éµûµ *cascade08ûµüµ*cascade08üµ”¶ *cascade08”¶–¶*cascade08–¶¶ *cascade08¶Ÿ¶*cascade08Ÿ¶Ú¶ *cascade08Ú¶Û¶*cascade08Û¶í¶ *cascade08í¶î¶*cascade08î¶Ï· *cascade08Ï·Ñ·*cascade08Ñ·è· *cascade08è·ê·*cascade08ê·Ï¸ *cascade08Ï¸Ñ¸*cascade08Ñ¸Ö¸ *cascade08Ö¸Ø¸*cascade08Ø¸ô¸ *cascade08ô¸õ¸*cascade08õ¸‡¹ *cascade08‡¹ˆ¹*cascade08ˆ¹¹ *cascade08¹’¹*cascade08’¹»¹ *cascade08»¹½¹*cascade08½¹í¹ *cascade08í¹ï¹*cascade08ï¹øº *cascade08øºúº*cascade08úºƒ» *cascade08ƒ»…»*cascade08…»á» *cascade08á»ã»*cascade08ã»«¼ *cascade08«¼­¼*cascade08­¼°¼ *cascade08°¼±¼*cascade08±¼Å¼ *cascade08Å¼Æ¼*cascade08Æ¼È¼ *cascade08È¼Ê¼*cascade08Ê¼ñ¼ *cascade08ñ¼ó¼*cascade08ó¼¡½ *cascade08¡½£½*cascade08£½½½ *cascade08½½¿½*cascade08¿½Â½ *cascade08Â½Ã½*cascade08Ã½×½ *cascade08×½Ø½*cascade08Ø½†¾ *cascade08†¾ˆ¾*cascade08ˆ¾˜¾ *cascade08˜¾™¾*cascade08™¾­¾ *cascade08­¾®¾*cascade08®¾È¾ *cascade08È¾Ê¾*cascade08Ê¾âÀ *cascade08âÀäÀ*cascade08äÀæÀ *cascade08æÀèÀ*cascade08èÀ¤Á *cascade08¤Á¦Á*cascade08¦Á¬Á *cascade08¬Á®Á*cascade08®Á¢Â *cascade08¢Â£Â*cascade08£Â·Â *cascade08·Â¸Â*cascade08¸ÂŒÃ *cascade08ŒÃÃ*cascade08Ã»Ã *cascade08»Ã½Ã*cascade08½Ã¾Ä *cascade08¾ÄÀÄ*cascade08ÀÄêÄ *cascade08êÄìÄ*cascade08ìÄôÄ *cascade08ôÄõÄ*cascade08õÄ‰Å *cascade08‰ÅŠÅ*cascade08ŠÅ‘Å *cascade08‘Å“Å*cascade08“ÅÍÅ *cascade08ÍÅÏÅ*cascade08ÏÅÆ *cascade08Æ’Æ*cascade08’ÆáÆ *cascade08áÆãÆ*cascade08ãÆèÆ *cascade08èÆêÆ*cascade08êÆœÇ *cascade08œÇÇ*cascade08Ç¥Ç *cascade08¥Ç§Ç*cascade08§ÇĞÇ *cascade08ĞÇÒÇ*cascade08ÒÇÙÇ *cascade08ÙÇÛÇ*cascade08ÛÇñÇ *cascade08ñÇóÇ*cascade08óÇ¢É *cascade08¢É¤É*cascade08¤É­Ê *cascade08­Ê¯Ê*cascade08¯ÊàÊ *cascade08àÊáÊ*cascade08áÊñÊ *cascade08ñÊòÊ*cascade08òÊùÊ *cascade08ùÊûÊ*cascade08ûÊİË *cascade08İËßË*cascade08ßË™Ì *cascade08™Ì›Ì*cascade08›Ì¡Ì *cascade08¡Ì£Ì*cascade08£ÌôÌ *cascade08ôÌõÌ*cascade08õÌ‡Í *cascade08‡ÍˆÍ*cascade08ˆÍÔÍ *cascade08ÔÍÖÍ*cascade08ÖÍøÍ *cascade08øÍúÍ*cascade08úÍ€Î *cascade08€ÎÎ*cascade08Î‘Î *cascade08‘Î’Î*cascade08’Î•Î *cascade08•Î—Î*cascade08—ÎÃÎ *cascade08ÃÎÅÎ*cascade08ÅÎùÎ *cascade08ùÎûÎ*cascade08ûÎ•Ï *cascade08•Ï—Ï*cascade08—Ï Ñ *cascade08 Ñ¢Ñ*cascade08¢Ñ¤Ñ *cascade08¤Ñ¦Ñ*cascade08¦ÑëÑ *cascade08ëÑíÑ*cascade08íÑÒ *cascade08Ò’Ò*cascade08’Ò™Ò *cascade08™Ò›Ò*cascade08›Ò¯Ò *cascade08¯Ò±Ò*cascade08±ÒñÒ *cascade08ñÒóÒ*cascade08óÒèÓ *cascade08èÓêÓ*cascade08êÓøÓ *cascade08øÓùÓ*cascade08ùÓ‹Ô *cascade08‹ÔŒÔ*cascade08ŒÔ Ô *cascade08 Ô¢Ô*cascade08¢ÔÖÔ *cascade08ÖÔØÔ*cascade08ØÔ‰Õ *cascade08‰Õ‹Õ*cascade08‹ÕÕ *cascade08ÕÕ*cascade08Õ¯Õ *cascade08¯Õ°Õ*cascade08°ÕÂÕ *cascade08ÂÕÃÕ*cascade08ÃÕ‚Ö *cascade08‚Ö„Ö*cascade08„Ö¦Ö *cascade08¦Ö¨Ö*cascade08¨Ö†× *cascade08†×ˆ×*cascade08ˆ×á× *cascade08á×ã×*cascade08ã×ñ× *cascade08ñ×ò×*cascade08ò×ŠØ *cascade08ŠØ‹Ø*cascade08‹Ø¬Ø *cascade08¬Ø®Ø*cascade08®ØµØ *cascade08µØ·Ø*cascade08·ØùØ *cascade08ùØûØ*cascade08ûØÙ *cascade08ÙÙ*cascade08Ù½Ù *cascade08½Ù¾Ù*cascade08¾ÙÚÙ *cascade08ÚÙÛÙ*cascade08ÛÙüÙ *cascade08üÙşÙ*cascade08şÙÑÚ *cascade08ÑÚÓÚ*cascade08ÓÚæÚ *cascade08æÚçÚ*cascade08çÚ‡Û *cascade08‡ÛˆÛ*cascade08ˆÛÑÛ *cascade08ÑÛÓÛ*cascade08ÓÛÖÛ *cascade08ÖÛØÛ*cascade08ØÛ‘Ü *cascade08‘Ü“Ü*cascade08“Ü–Ü *cascade08–Ü˜Ü*cascade08˜Ü—İ *cascade08—İ™İ*cascade08™İœİ *cascade08œİİ*cascade08İ»İ *cascade08»İ½İ*cascade08½İçİ *cascade08çİéİ*cascade08éİ€Ş *cascade08€Ş‚Ş*cascade08‚ŞˆŞ *cascade08ˆŞŠŞ*cascade08ŠŞØŞ *cascade08ØŞÚŞ*cascade08ÚŞ¡ß *cascade08¡ß£ß*cascade08£ß­ß *cascade08­ß®ß*cascade08®ßÆß *cascade08ÆßÇß*cascade08ÇßÙß *cascade08ÙßÛß*cascade08Ûßà *cascade08à‘à*cascade08‘àõà *cascade08õà÷à*cascade08÷à¢á *cascade08¢á¤á*cascade08¤á¦á *cascade08¦á§á*cascade08§á¿á *cascade08¿áÀá*cascade08ÀáÏá *cascade08ÏáÑá*cascade08Ñá›â *cascade08›ââ*cascade08â¯â *cascade08¯â°â*cascade08°âÊâ *cascade08ÊâËâ*cascade08ËâÜâ *cascade08ÜâŞâ*cascade08Şâ‰ã *cascade08‰ã‹ã*cascade08‹ã¾ã *cascade08¾ãÀã*cascade08Àã‡ä *cascade08‡ä‰ä*cascade08‰ää *cascade08ä‘ä*cascade08‘ä«ä *cascade08«ä¬ä*cascade08¬ä×ä *cascade08×äÙä*cascade08Ùäéä *cascade08éäëä*cascade08ëä«å *cascade08«å­å*cascade08­åµå *cascade08µå·å*cascade08·åáå *cascade08áåâå*cascade08âåşå *cascade08şåÿå*cascade08ÿåæ *cascade08æ’æ*cascade08’æ¿æ *cascade08¿æÁæ*cascade08Áæøæ *cascade08øæúæ*cascade08úæ‹ç *cascade08‹çç*cascade08çĞç *cascade08ĞçÒç*cascade08ÒçÕç *cascade08Õç×ç*cascade08×çöç *cascade08öçøç*cascade08øç¼è *cascade08¼è¾è*cascade08¾èìè *cascade08ìèîè*cascade08îè€é *cascade08€é‚é*cascade08‚éÆé *cascade08ÆéÈé*cascade08Èéíé *cascade08íéïé*cascade08ïé÷é *cascade08÷éøé*cascade08øé”ê *cascade08”ê•ê*cascade08•ê£ê *cascade08£ê¥ê*cascade08¥êÒê *cascade08ÒêÔê*cascade08Ôêë *cascade08ëŸë*cascade08Ÿë¢ë *cascade08¢ë¤ë*cascade08¤ëÏë *cascade08ÏëĞë*cascade08Ğëêë *cascade08êëëë*cascade08ëëüë *cascade08üëşë*cascade08şëÓì *cascade08ÓìÕì*cascade08Õìñì *cascade08ñìòì*cascade08òìí *cascade08í‘í*cascade08‘íàí *cascade08àíâí*cascade08âíçí *cascade08çíéí*cascade08éíî *cascade08îŸî*cascade08Ÿî¢î *cascade08¢î¤î*cascade08¤îÅî *cascade08ÅîÇî*cascade08Çî—ï *cascade08—ï™ï*cascade08™ï¶ï *cascade08¶ï¸ï*cascade08¸ïëï *cascade08ëïíï*cascade08íïòï *cascade08òïôï*cascade08ôï ğ *cascade08 ğ¢ğ*cascade08¢ğìğ *cascade08ìğîğ*cascade08îğûğ *cascade08ûğığ*cascade08ığÃñ *cascade08ÃñÄñ*cascade08ÄñÜñ *cascade08Üñİñ*cascade08İñßñ *cascade08ßñáñ*cascade08áñ©ò *cascade08©ò«ò*cascade08«òëò *cascade08ëòíò*cascade08íòƒó *cascade08ƒó…ó*cascade08…óÇó *cascade08ÇóÈó*cascade08Èóäó *cascade08äóåó*cascade08åóèó *cascade08èóêó*cascade08êóˆô *cascade08ˆôŠô*cascade08Šô¿ô *cascade08¿ôÁô*cascade08ÁôÍô *cascade08ÍôÏô*cascade08Ïôúô *cascade08úôûô*cascade08ûôõ *cascade08õõ*cascade08õ¥õ *cascade08¥õ§õ*cascade08§õ«õ *cascade08«õ­õ*cascade08­õæõ *cascade08æõèõ*cascade08èõğõ *cascade08ğõòõ*cascade08òõ½ö *cascade08½ö¾ö*cascade08¾öÒö *cascade08ÒöÓö*cascade08ÓöŞø *cascade08Şøàø*cascade08àøâø *cascade08âøäø*cascade08äø¢ù *cascade08¢ù£ù*cascade08£ù¹ù *cascade08¹ùºù*cascade08ºù¿ù *cascade08¿ùÁù*cascade08Áùôú *cascade08ôúöú*cascade08öú¦û *cascade08¦û¨û*cascade08¨û¾û *cascade08¾ûÀû*cascade08Àû€ü *cascade08€üü*cascade08ü™ü *cascade08™üšü*cascade08šü ü *cascade08 ü¢ü*cascade08¢üİü *cascade08İüßü*cascade08ßüı *cascade08ı’ı*cascade08’ı™ı *cascade08™ı›ı*cascade08›ı×ı *cascade08×ıÙı*cascade08Ùı¿ş *cascade08¿şÁş*cascade08ÁşÓş *cascade08ÓşÕş*cascade08Õşÿÿ *cascade08ÿÿ€€*cascade08€€œ€ *cascade08œ€€*cascade08€½ *cascade08½¿*cascade08¿Å *cascade08
+Åää¡‚ *cascade08¡‚¢‚*cascade08¢‚²‚ *cascade08²‚³‚*cascade08³‚º‚ *cascade08º‚¼‚*cascade08¼‚Ò‚ *cascade08Ò‚Ô‚*cascade08Ô‚¿ƒ *cascade08¿ƒÁƒ*cascade08ÁƒÏƒ *cascade08ÏƒÑƒ*cascade08Ñƒöƒ *cascade08öƒøƒ*cascade08øƒÁ„ *cascade08Á„Ã„*cascade08Ã„ß„ *cascade08ß„á„*cascade08á„ä„ *cascade08ä„æ„*cascade08æ„À… *cascade08À…Â…*cascade08Â…â… *cascade08â…ä…*cascade08ä…¿† *cascade08¿†Á†*cascade08Á†Ê† *cascade08Ê†Ì†*cascade08Ì†ÿ† *cascade08ÿ†‡*cascade08‡‹‡ *cascade08‹‡‡*cascade08‡İˆ *cascade08İˆßˆ*cascade08ßˆáˆ *cascade08áˆâˆ*cascade08âˆúˆ *cascade08úˆûˆ*cascade08ûˆ€‰ *cascade08€‰‚‰*cascade08‚‰±Š *cascade08±Š³Š*cascade08³ŠµŠ *cascade08µŠ·Š*cascade08·Š×Š *cascade08×ŠÙŠ*cascade08ÙŠ¬‹ *cascade08¬‹­‹*cascade08­‹Ç‹ *cascade08Ç‹È‹*cascade08È‹Ê‹ *cascade08Ê‹Ì‹*cascade08Ì‹ŒŒ *cascade08ŒŒŒ*cascade08Œ®Œ *cascade08®Œ°Œ*cascade08°Œ·Œ *cascade08·Œ¹Œ*cascade08¹Œ² *cascade08²´*cascade08´ô *cascade08ôö*cascade08ö– *cascade08–˜*cascade08˜ *cascade08 *cascade08 µ *cascade08µ·*cascade08·¹ *cascade08¹»*cascade08»‚ *cascade08‚„*cascade08„¢ *cascade08¢¤*cascade08¤« *cascade08«­*cascade08­Ö *cascade08ÖØ*cascade08ØÜ *cascade08ÜŞ*cascade08Şõ *cascade08õö*cascade08ö„‘ *cascade08„‘…‘*cascade08…‘Œ‘ *cascade08Œ‘‘*cascade08‘«‘ *cascade08«‘­‘*cascade08­‘µ‘ *cascade08µ‘·‘*cascade08·‘­’ *cascade08­’¯’*cascade08¯’é’ *cascade08é’ê’*cascade08ê’ø’ *cascade08ø’ù’*cascade08ù’À“ *cascade08À“Â“*cascade08Â“°” *cascade08°”²”*cascade08²”×” *cascade08×”Ø”*cascade08Ø”æ” *cascade08æ”ç”*cascade08ç”ì” *cascade08ì”î”*cascade08î”• *cascade08•ƒ•*cascade08ƒ•õ• *cascade08õ•÷•*cascade08÷•É– *cascade08É–Ë–*cascade08Ë–Œ— *cascade08Œ——*cascade08—›— *cascade08›—œ—*cascade08œ—Ğ— *cascade08Ğ—Ò—*cascade08Ò—×— *cascade08×—Ù—*cascade08Ù—õ— *cascade08õ—÷—*cascade08÷—ÿ— *cascade08ÿ—˜*cascade08˜Ç˜ *cascade08Ç˜È˜*cascade08È˜Ğ˜ *cascade08Ğ˜Ñ˜*cascade08Ñ˜•™ *cascade08•™—™*cascade08—™œ™ *cascade08œ™™*cascade08™Á™ *cascade08Á™Ã™*cascade08Ã™®š *cascade08®š°š*cascade08°š²š *cascade08²š³š*cascade08³š½š *cascade08½š¾š*cascade08¾šĞ› *cascade08Ğ›Ò›*cascade08Ò›»œ *cascade08»œ½œ*cascade08½œ *cascade08ƒ*cascade08ƒß *cascade08ßá*cascade08á‘ *cascade08‘“*cascade08“¶ *cascade08¶¸*cascade08¸¾ *cascade08¾À*cascade08À‘Ÿ *cascade08‘Ÿ’Ÿ*cascade08’Ÿ¢Ÿ *cascade08¢Ÿ£Ÿ*cascade08£Ÿ…  *cascade08… ‡ *cascade08‡ ¨  *cascade08¨ ª *cascade08ª ¯  *cascade08¯ ° *cascade08° ¾  *cascade08¾ ¿ *cascade08¿ Æ  *cascade08Æ È *cascade08È Û  *cascade08Û Ü *cascade08Ü è  *cascade08è é *cascade08é †¡ *cascade08†¡ˆ¡*cascade08ˆ¡ç¡ *cascade08ç¡é¡*cascade08é¡û¡ *cascade08û¡ü¡*cascade08ü¡Š¢ *cascade08Š¢‹¢*cascade08‹¢¢ *cascade08¢’¢*cascade08’¢ğ¢ *cascade08ğ¢ò¢*cascade08ò¢¨£ *cascade08¨£ª£*cascade08ª£¯£ *cascade08¯£±£*cascade08±£Î£ *cascade08Î£Ğ£*cascade08Ğ£Ø£ *cascade08Ø£Ú£*cascade08Ú£À¤ *cascade08À¤Â¤*cascade08Â¤ß¥ *cascade08ß¥á¥*cascade08á¥¸¦ *cascade08¸¦º¦*cascade08º¦İ¦ *cascade08İ¦ß¦*cascade08ß¦ƒ§ *cascade08ƒ§…§*cascade08…§¥§ *cascade08¥§§§*cascade08§§Ÿ¨ *cascade08Ÿ¨ ¨*cascade08 ¨²¨ *cascade08²¨³¨*cascade08³¨ß¨ *cascade08ß¨á¨*cascade08á¨ç¨ *cascade08ç¨é¨*cascade08é¨ƒª *cascade08ƒª…ª*cascade08…ªÌª *cascade08ÌªÎª*cascade08ÎªÖª *cascade08Öª×ª*cascade08×ªçª *cascade08çªèª*cascade08èª¬ *cascade08¬’¬*cascade08’¬‹­ *cascade08‹­­*cascade08­™® *cascade08™®›®*cascade08›®Ë® *cascade08Ë®Í®*cascade08Í®Ó® *cascade08Ó®Ô®*cascade08Ô®æ® *cascade08æ®ç®*cascade08ç®Œ¯ *cascade08Œ¯¯*cascade08¯×¯ *cascade08×¯Ù¯*cascade08Ù¯¤° *cascade08¤°¦°*cascade08¦°½° *cascade08½°¿°*cascade08¿°Â° *cascade08Â°Ã°*cascade08Ã°Õ° *cascade08Õ°Ö°*cascade08Ö°„± *cascade08„±†±*cascade08†±‘² *cascade08‘²“²*cascade08“²Ô² *cascade08Ô²Õ²*cascade08Õ²é² *cascade08é²ê²*cascade08ê²ñ² *cascade08ñ²ó²*cascade08ó²î³ *cascade08î³ğ³*cascade08ğ³Õ´ *cascade08Õ´ò´*cascade08ò´Èµ *cascade08ÈµÊµ*cascade08ÊµÒµ *cascade08ÒµÔµ*cascade08ÔµÃ¶ *cascade08Ã¶Å¶*cascade08Å¶™· *cascade08™·›·*cascade08›·Ø· *cascade08Ø·Ú·*cascade08Ú·¹¸ *cascade08¹¸º¸*cascade08º¸Ê¸ *cascade08Ê¸Ë¸*cascade08Ë¸û¸ *cascade08û¸ı¸*cascade08ı¸‚¹ *cascade08‚¹„¹*cascade08„¹¡¹ *cascade08¡¹£¹*cascade08£¹µ¹ *cascade08µ¹·¹*cascade08·¹¿¹ *cascade08¿¹À¹*cascade08À¹È¹ *cascade08È¹É¹*cascade08É¹‡º *cascade08‡º‰º*cascade08‰ºØº *cascade08ØºÚº*cascade08Úºßº *cascade08ßºàº*cascade08àºêº *cascade08êºëº*cascade08ëºúº *cascade08úºüº*cascade08üºé» *cascade08é»ë»*cascade08ë»ÿ» *cascade08ÿ»¼*cascade08¼“½ *cascade08“½•½*cascade08•½ş½ *cascade08ş½ÿ½*cascade08ÿ½‹¾ *cascade08‹¾Œ¾*cascade08Œ¾¶¾ *cascade08¶¾¸¾*cascade08¸¾’¿ *cascade08’¿”¿*cascade08”¿Û¿ *cascade08Û¿İ¿*cascade08İ¿ò¿ *cascade08ò¿ô¿*cascade08ô¿ú¿ *cascade08ú¿û¿*cascade08û¿‹À *cascade08‹ÀŒÀ*cascade08ŒÀÍÀ *cascade08ÍÀÏÀ*cascade08ÏÀ¯Á *cascade08¯Á±Á*cascade08±ÁäÁ *cascade08äÁæÁ*cascade08æÁëÁ *cascade08ëÁíÁ*cascade08íÁ‚Â *cascade08‚ÂƒÂ*cascade08ƒÂÂ *cascade08ÂÂ*cascade08Â—Â *cascade08—Â™Â*cascade08™ÂÂÂ *cascade08ÂÂÄÂ*cascade08ÄÂ£Ã *cascade08£Ã¥Ã*cascade08¥ÃÅÃ *cascade08ÅÃÇÃ*cascade08ÇÃÌÃ *cascade08ÌÃÎÃ*cascade08ÎÃ¼Ä *cascade08¼Ä¾Ä*cascade08¾ÄäÄ *cascade08äÄæÄ*cascade08æÄëÄ *cascade08ëÄìÄ*cascade08ìÄøÄ *cascade08øÄùÄ*cascade08ùÄ€Å *cascade08€Å‚Å*cascade08‚Å”Å *cascade08”Å–Å*cascade08–ÅˆÆ *cascade08ˆÆŠÆ*cascade08ŠÆœÇ *cascade08œÇÇ*cascade08ÇåÇ *cascade08åÇæÇ*cascade08æÇöÇ *cascade08öÇ÷Ç*cascade08÷Ç£È *cascade08£È¥È*cascade08¥È­È *cascade08­È¯È*cascade08¯È„É *cascade08„É…É*cascade08…É•É *cascade08•É–É*cascade08–É‡Ê *cascade08‡Ê‰Ê*cascade08‰ÊµÊ *cascade08µÊ·Ê*cascade08·ÊŞÊ *cascade08ŞÊàÊ*cascade08àÊäË *cascade08äËæË*cascade08æË°Ì *cascade08°Ì²Ì*cascade08²Ì¹Ì *cascade08¹Ì»Ì*cascade08»ÌĞÌ *cascade08ĞÌÒÌ*cascade08ÒÌïÌ *cascade08ïÌñÌ*cascade08ñÌùÌ *cascade08ùÌûÌ*cascade08ûÌêÍ *cascade08êÍìÍ*cascade08ìÍÀÎ *cascade08ÀÎÂÎ*cascade08ÂÎÿÎ *cascade08ÿÎÏ*cascade08ÏàÏ *cascade08àÏáÏ*cascade08áÏñÏ *cascade08ñÏòÏ*cascade08òÏĞ *cascade08ĞŸĞ*cascade08ŸĞ¤Ğ *cascade08¤Ğ¦Ğ*cascade08¦ĞÃĞ *cascade08ÃĞÅĞ*cascade08ÅĞ×Ğ *cascade08×ĞÙĞ*cascade08ÙĞáĞ *cascade08áĞâĞ*cascade08âĞêĞ *cascade08êĞëĞ*cascade08ëĞ©Ñ *cascade08©Ñ«Ñ*cascade08«ÑõÑ *cascade08õÑ÷Ñ*cascade08÷ÑÒ *cascade08ÒÒ*cascade08ÒŸÒ *cascade08ŸÒ¡Ò*cascade08¡ÒÓ *cascade08ÓÓ*cascade08Ó—Ó *cascade08—Ó˜Ó*cascade08˜ÓšÓ *cascade08šÓœÓ*cascade08œÓ®Ô *cascade08®Ô°Ô*cascade08°Ô¯Õ *cascade08¯Õ±Õ*cascade08±ÕÛÕ *cascade08ÛÕİÕ*cascade08İÕ·Ö *cascade08·Ö¸Ö*cascade08¸ÖÈÖ *cascade08ÈÖÉÖ*cascade08ÉÖˆ× *cascade08ˆ×Š×*cascade08Š×Ÿ× *cascade08Ÿ×¡×*cascade08¡×§× *cascade08§×¨×*cascade08¨×¸× *cascade08¸×¹×*cascade08¹×ú× *cascade08ú×ü×*cascade08ü×ÜØ *cascade08ÜØŞØ*cascade08ŞØ‘Ù *cascade08‘Ù“Ù*cascade08“Ù˜Ù *cascade08˜ÙšÙ*cascade08šÙ¯Ù *cascade08¯Ù°Ù*cascade08°Ù¼Ù *cascade08¼Ù½Ù*cascade08½ÙÄÙ *cascade08ÄÙÆÙ*cascade08ÆÙïÙ *cascade08ïÙñÙ*cascade08ñÙĞÚ *cascade08ĞÚÒÚ*cascade08ÒÚòÚ *cascade08òÚôÚ*cascade08ôÚùÚ *cascade08ùÚûÚ*cascade08ûÚéÛ *cascade08éÛëÛ*cascade08ëÛ‘Ü *cascade08‘Ü“Ü*cascade08“Ü˜Ü *cascade08˜Ü™Ü*cascade08™Ü¥Ü *cascade08¥Ü¦Ü*cascade08¦Ü­Ü *cascade08­Ü¯Ü*cascade08¯ÜÁÜ *cascade08ÁÜÃÜ*cascade08ÃÜµİ *cascade08µİ·İ*cascade08·İÎŞ *cascade08ÎŞĞŞ*cascade08ĞŞ—ß *cascade08—ß˜ß*cascade08˜ß¨ß *cascade08¨ß©ß*cascade08©ßÉß *cascade08ÉßËß*cascade08Ëßïß *cascade08ïßñß*cascade08ñß‘à *cascade08‘à’à*cascade08’à¢à *cascade08¢à£à*cascade08£àöà *cascade08öàøà*cascade08øà§á *cascade08§á©á*cascade08©áÏá *cascade08ÏáÑá*cascade08Ñá¯â *cascade08¯â±â*cascade08±âğâ *cascade08ğâñâ*cascade08ñâƒã *cascade08ƒã„ã*cascade08„ã¬ã *cascade08¬ã®ã*cascade08®ã´ã *cascade08´ã¶ã*cascade08¶ã–ä *cascade08–ä˜ä*cascade08˜äå *cascade08åŸå*cascade08ŸåÖå *cascade08Öå×å*cascade08×åíå *cascade08íåîå*cascade08îå­æ *cascade08­æ¯æ*cascade08¯æ¶æ *cascade08¶æ¸æ*cascade08¸æ™ç *cascade08™ç›ç*cascade08›ç£ç *cascade08£ç¥ç*cascade08¥çÃç *cascade08ÃçÄç*cascade08ÄçØç *cascade08ØçÙç*cascade08Ùç€è *cascade08€è‚è*cascade08‚èÓè *cascade08ÓèÕè*cascade08Õè©é *cascade08©é«é*cascade08«é°é *cascade08°é²é*cascade08²éÌé *cascade08ÌéÎé*cascade08Îéåê *cascade08åêçê*cascade08çê´ë *cascade08´ë¶ë*cascade08¶ëèë *cascade08èëéë*cascade08éëıë *cascade08ıëşë*cascade08şë…ì *cascade08…ì‡ì*cascade08‡ìÒì *cascade08ÒìÔì*cascade08Ôìí *cascade08íí*cascade08íší *cascade08šíœí*cascade08œí×í *cascade08×íØí*cascade08Øíîí *cascade08îíïí*cascade08ïíÂî *cascade08ÂîÄî*cascade08Äîöî *cascade08öîøî*cascade08øîıî *cascade08ıîşî*cascade08şîï *cascade08ï‘ï*cascade08‘ï™ï *cascade08™ï›ï*cascade08›ïğ *cascade08ğ ğ*cascade08 ğñ *cascade08ñƒñ*cascade08ƒñÃñ *cascade08ÃñÅñ*cascade08ÅñÌñ *cascade08ÌñÎñ*cascade08Îñ¯ò *cascade08¯ò±ò*cascade08±òÁò *cascade08ÁòÃò*cascade08Ãòõò *cascade08õò÷ò*cascade08÷òó *cascade08ó ó*cascade08 óòó *cascade08òóôó*cascade08ôóµô *cascade08µô·ô*cascade08·ô¼ô *cascade08¼ô¾ô*cascade08¾ô×ô *cascade08×ôØô*cascade08Øôèô *cascade08èôéô*cascade08éôñô *cascade08ñôóô*cascade08óô‡ö *cascade08‡ö‰ö*cascade08‰öíö *cascade08íöïö*cascade08ïö«÷ *cascade08«÷­÷*cascade08­÷ü÷ *cascade08ü÷ı÷*cascade08ı÷ø *cascade08øø*cascade08øÍø *cascade08ÍøÏø*cascade08ÏøÅù *cascade08ÅùÇù*cascade08Çùÿù *cascade08ÿùú*cascade08ú‰ú *cascade08‰ú‹ú*cascade08‹úªú *cascade08ªú«ú*cascade08«ú»ú *cascade08»ú¼ú*cascade08¼úğû *cascade08ğûòû*cascade08òû¡ü *cascade08¡ü£ü*cascade08£üêü *cascade08êüìü*cascade08ìüı *cascade08ı ı*cascade08 ı­ı *cascade08­ı®ı*cascade08®ıÀı *cascade08ÀıÁı*cascade08Áıˆş *cascade08ˆşŠş*cascade08Šş§ş *cascade08§ş©ş*cascade08©ş®ş *cascade08®ş¯ş*cascade08¯ş½ş *cascade08½ş¾ş*cascade08¾şÅş *cascade08ÅşÇş*cascade08ÇşÛş *cascade08Ûşİş*cascade08İşß€ *cascade08ß€á€*cascade08á€·‚ *cascade08·‚¹‚*cascade08¹‚ò‚ *cascade08ò‚ô‚*cascade08ô‚Üƒ *cascade08ÜƒŞƒ*cascade08Şƒ÷ƒ *cascade08÷ƒùƒ*cascade08ùƒŸ„ *cascade08Ÿ„¡„*cascade08¡„ñ„ *cascade08ñ„ó„*cascade08ó„… *cascade08……*cascade08…è… *cascade08è…ê…*cascade08ê…ï… *cascade08ï…ñ…*cascade08ñ…†† *cascade08††‡†*cascade08‡†•† *cascade08•†–†*cascade08–†™† *cascade08™†›†*cascade08›†Å† *cascade08Å†Ç†*cascade08Ç†÷† *cascade08÷†ù†*cascade08ù†“‡ *cascade08“‡•‡*cascade08•‡òˆ *cascade08òˆóˆ*cascade08óˆ‰ *cascade08‰‚‰*cascade08‚‰„‰ *cascade08„‰†‰*cascade08†‰×‰ *cascade08×‰Ù‰*cascade08Ù‰Ş‰ *cascade08Ş‰à‰*cascade08à‰ı‰ *cascade08ı‰ÿ‰*cascade08ÿ‰‡Š *cascade08‡Š‰Š*cascade08‰Š„‹ *cascade08„‹†‹*cascade08†‹À‹ *cascade08À‹Â‹*cascade08Â‹Œ *cascade08ŒŒ*cascade08ŒœŒ *cascade08œŒŒ*cascade08ŒşŒ *cascade08şŒ€*cascade08€£ *cascade08£¥*cascade08¥Ä *cascade08ÄÆ*cascade08ÆÍ *cascade08ÍÏ*cascade08Ï³ *cascade08³´*cascade08´Â *cascade08ÂÃ*cascade08Ã• *cascade08•—*cascade08—Ø *cascade08ØÚ*cascade08Úœ *cascade08œ*cascade08£ *cascade08£¥*cascade08¥¹ *cascade08¹º*cascade08ºÂ *cascade08ÂÃ*cascade08ÃÊ *cascade08ÊÌ*cascade08ÌÙ *cascade08ÙÛ*cascade08Ûñ‘ *cascade08ñ‘ó‘*cascade08ó‘ú‘ *cascade08ú‘ü‘*cascade08ü‘û’ *cascade08û’ü’*cascade08ü’ƒ“ *cascade082Gfile:///Users/danny/Downloads/Dulce%20%282%29/CaimedReport_Directo.html

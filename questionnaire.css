@@ -1,0 +1,157 @@
+.questionnaire-container {
+    max-width: 800px;
+    margin: 60px auto;
+    padding: 40px;
+    background: white;
+    border-radius: 32px;
+    box-shadow: 0 40px 100px rgba(32, 43, 82, 0.1);
+    min-height: 600px;
+    display: flex;
+    flex-direction: column;
+}
+
+.progress-wrapper {
+    margin-bottom: 40px;
+}
+
+.progress-bar {
+    height: 8px;
+    background: var(--bg-tertiary);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--primary-500);
+    width: 0%;
+    transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.step {
+    display: none;
+    animation: slide-in 0.5s ease-out;
+}
+
+.step.active {
+    display: block;
+}
+
+@keyframes slide-in {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.form-group {
+    margin-bottom: 24px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 14px 20px;
+    border-radius: 12px;
+    border: 2px solid var(--bg-tertiary);
+    font-size: 16px;
+    transition: all 0.3s;
+    outline: none;
+}
+
+input:focus,
+select:focus {
+    border-color: var(--primary-500);
+    background: var(--bg-tertiary);
+}
+
+.card-selector {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.selectable-card {
+    border: 2px solid var(--bg-tertiary);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.selectable-card:hover {
+    border-color: var(--primary-200);
+}
+
+.selectable-card.selected {
+    border-color: var(--primary-500);
+    background: var(--primary-50);
+}
+
+.navigation-btns {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    padding-top: 40px;
+}
+
+.imc-meter {
+    margin-top: 24px;
+    padding: 24px;
+    border-radius: 16px;
+    background: var(--bg-secondary);
+    text-align: center;
+}
+
+.imc-value {
+    font-size: 48px;
+    font-weight: 800;
+    color: var(--primary-500);
+}
+
+.rating-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--bg-tertiary);
+}
+
+.rating-options {
+    display: flex;
+    gap: 12px;
+}
+
+.rating-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--bg-tertiary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.2s;
+}
+
+.rating-btn.selected {
+    background: var(--primary-500);
+    color: white;
+    border-color: var(--primary-500);
+}

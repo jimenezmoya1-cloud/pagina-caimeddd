@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAIMED - Código e Instrucciones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #F4F7FB;
+            color: #202b52;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            overflow-x: auto;
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+
+        .btn-premium {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .btn-premium:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -5px rgba(37, 99, 235, 0.5);
+        }
+
+        @media print {
+            .no-print {
+                display: none;
+            }
+
+            body {
+                background: white;
+            }
+
+            .content-page {
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+
+<body class="p-4 md:p-12">
+    <div id="capture-area" class="max-w-5xl mx-auto space-y-12">
+        <!-- Header -->
+        <header class="text-center space-y-4">
+            <div
+                class="inline-block px-4 py-1.5 bg-blue-100 text-blue-600 rounded-full text-xs font-extrabold uppercase tracking-widest">
+                Documentación Técnica
+            </div>
+            <h1 class="text-4xl md:text-5xl font-black tracking-tight">CAIMED Cardiopreventiva</h1>
+            <p class="text-xl text-slate-500 max-w-2xl mx-auto">Consolidado de código e instrucciones estratégicas del
+                proyecto.</p>
+        </header>
+
+        <!-- Instructions Section -->
+        <section class="glass p-8 md:p-12 rounded-[2.5rem] shadow-xl space-y-8">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <h2 class="text-3xl font-black">Instrucciones Estratégicas</h2>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="space-y-4">
+                    <h3 class="text-lg font-extrabold uppercase tracking-wider text-blue-600">Visión de Diseño</h3>
+                    <ul class="space-y-2 text-slate-600 font-medium">
+                        <li>• Estética: <strong>"Clean Medical Tech"</strong></li>
+                        <li>• Color Principal: <strong>#202b52 (Azul Oscuro)</strong></li>
+                        <li>• Tipografía: <strong>Plus Jakarta Sans</strong></li>
+                        <li>• Tagline: <em>"El programa de acompañamiento médico que vigila tu corazón, te enseña a
+                                cuidarte y te protege día a día."</em></li>
+                    </ul>
+                </div>
+                <div class="space-y-4">
+                    <h3 class="text-lg font-extrabold uppercase tracking-wider text-blue-600">Propuesta de Valor</h3>
+                    <p class="text-slate-600 font-medium leading-relaxed">
+                        No se entrega un examen, se entrega un <strong>plan de cuidado</strong>. El modelo es híbrido
+                        (presencial + digital) y preventivo proactivo.
+                    </p>
+                    <div
+                        class="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex gap-3 italic text-sm text-slate-500">
+                        "Enfocado en hombres y mujeres mayores de 40 años con factores de riesgo."
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Code Section -->
+        <section class="glass p-8 md:p-12 rounded-[2.5rem] shadow-xl space-y-8">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-white shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                    </svg>
+                </div>
+                <h2 class="text-3xl font-black">Código del Componente Principal (App.tsx)</h2>
+            </div>
+
+            <div class="relative group">
+                <pre id="code-block"><code>
+// Importaciones principales
+import React, { useState, useEffect, useRef } from "react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { ShieldCheck, Activity, Users, User, Stethoscope, Heart, Download } from "lucide-react";
+
+// Estructura del Documento Reporte
+{/* El componente maneja 4 páginas de reporte visual */}
+const [paciente, setPaciente] = useState(initialState.paciente);
+const [componentes, setComponentes] = useState(initialState.componentes);
+
+// Lógica de cálculo de Score
+const calcularPuntajeExacto = (nombreComponente, valor, contexto) => {
+    // Implementación de lógica clínica para Peso, Tensión, Diabetes, etc.
+};
+
+// ... (Resto del código implementado para visualización y PDF)
+                </code></pre>
+                <div class="absolute top-4 right-4 no-print">
+                    <span
+                        class="text-[10px] font-bold text-slate-500 bg-slate-800 px-3 py-1 rounded-full border border-slate-700">TypeScript
+                        / React</span>
+                </div>
+            </div>
+
+            <div class="p-6 bg-blue-50 border border-blue-100 rounded-2xl">
+                <p class="text-sm text-blue-700 font-medium leading-relaxed">
+                    <strong>Nota:</strong> El código completo se encuentra en el archivo <code>App.tsx</code> de este
+                    directorio. Este resumen destaca la lógica de cálculo y la estructura de las 4 páginas del reporte
+                    digital.
+                </p>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center pb-12 opacity-50 text-sm">
+            © 2026 CAIMED Cardiopreventiva - Generado por Antigravity
+        </footer>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="fixed bottom-8 right-8 no-print">
+        <button onclick="generatePDF()"
+            class="btn-premium flex items-center gap-3 px-8 py-4 text-white font-black rounded-2xl shadow-2xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            DESCARGAR PDF
+        </button>
+    </div>
+
+    <script>
+        async function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const element = document.getElementById('capture-area');
+
+            const canvas = await html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                backgroundColor: '#F4F7FB'
+            });
+
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            pdf.save('CAIMED_Codigo_e_Instrucciones.pdf');
+        }
+    </script>
+</body>
+
+</html>

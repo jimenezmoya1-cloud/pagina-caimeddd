@@ -1,0 +1,54 @@
+á<svg width="240" height="80" viewBox="0 0 240 80" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bracket-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#C04A92;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#3A9AD9;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Brackets -->
+  <path d="M35 25 H20 V55 H35" fill="none" stroke="url(#bracket-gradient)" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M205 25 H220 V55 H205" fill="none" stroke="url(#bracket-gradient)" stroke-width="2.5" stroke-linecap="round" />
+  
+  <!-- "Ca" -->
+  <text x="60" y="48" font-family="'Plus Jakarta Sans', sans-serif" font-size="34" font-weight="800" fill="currentColor">Ca</text>
+  
+  <!-- The stylized 'i' (DNA/Medical) -->
+  <g transform="translate(102, 25)">
+    <circle cx="5" cy="3" r="3.5" fill="currentColor" />
+    <rect x="3.5" y="8" width="3" height="15" rx="1.5" fill="currentColor" />
+    <path d="M1 9 Q5 12 9 9 T1 15 T9 21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M9 9 Q5 12 1 9 T9 15 T1 21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.7" />
+  </g>
+  
+  <!-- "meD" -->
+  <text x="115" y="48" font-family="'Plus Jakarta Sans', sans-serif" font-size="34" font-weight="800" fill="currentColor">meD</text>
+  
+  <!-- "Medicina Preventiva" -->
+  <text x="120" y="68" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700" fill="currentColor" text-anchor="middle" letter-spacing="1.2">
+    MEDICINA PREVENTIVA
+  </text>
+</svg>
+û *cascade08ûı*cascade08ıÿ *cascade08ÿ€*cascade08€† *cascade08†ˆ*cascade08ˆŠ *cascade08ŠŒ*cascade08ŒÉ *cascade08Éâ*cascade08âõ *cascade08õö*cascade08öø *cascade08øù*cascade08ù€ *cascade08€‚*cascade08‚† *cascade08†‡*cascade08‡Ä *cascade08Äİ*cascade08İì *cascade08ìí*cascade08íï *cascade08ïğ*cascade08ğ€ *cascade08€*cascade08ˆ *cascade08ˆ‰*cascade08‰Å *cascade08ÅÆ*cascade08Æí *cascade08íò*cascade08òö *cascade08öÿ*cascade08ÿ€ *cascade08€¬*cascade08¬® *cascade08®°*cascade08°² *cascade08²³*cascade08³µ *cascade08µº*cascade08º» *cascade08»½*cascade08½¾ *cascade08¾Ç*cascade08ÇÏ *cascade08Ïë*cascade08ëÿ *cascade08ÿ€*cascade08€ƒ *cascade08ƒ…*cascade08…ˆ *cascade08ˆ*cascade08Ÿ *cascade08Ÿ¦*cascade08¦§ *cascade08§²*cascade08²³ *cascade08³Æ*cascade08ÆÇ *cascade08ÇÏ*cascade08ÏÖ *cascade08ÖÚ*cascade08ÚÛ *cascade08ÛŞ*cascade08Şß *cascade08ßƒ*cascade08ƒ„ *cascade08„¥*cascade08¥¦ *cascade08¦·*cascade08·¸ *cascade08¸º*cascade08º» *cascade08»ó*cascade08óô *cascade08ôø*cascade08øù *cascade08ùı*cascade08ış *cascade08ş€	*cascade08€		 *cascade08	ƒ	*cascade08ƒ	„	 *cascade08„	Š	*cascade08Š		 *cascade08	œ	*cascade08œ		 *cascade08	³	*cascade08³	´	 *cascade08´	å	*cascade08å	ö	 *cascade08ö	ø	*cascade08ø	ı	 *cascade08ı	ÿ	*cascade08ÿ	º
+ *cascade08º
+¼
+*cascade08¼
+Ë
+ *cascade08Ë
+Ì
+*cascade08Ì
+ã
+ *cascade08ã
+ä
+*cascade08ä
+ù
+ *cascade08ù
+ü
+*cascade08ü
+ı
+ *cascade08ı
+ş
+*cascade08ş
+ÿ
+ *cascade08ÿ
+€*cascade08€ *cascade08‚*cascade08‚ƒ *cascade08ƒ„*cascade08„… *cascade08…‡*cascade08‡ˆ *cascade08ˆ‰*cascade08‰Š *cascade08Š*cascade08– *cascade08–—*cascade08—˜ *cascade08˜™*cascade08™› *cascade08›¢*cascade08¢£ *cascade08£«*cascade08«¬ *cascade08¬¯*cascade08¯° *cascade08°²*cascade08²³ *cascade08³·*cascade08·¸ *cascade08¸¼*cascade08¼½ *cascade08½Â*cascade08ÂÃ *cascade08ÃÄ*cascade08ÄÅ *cascade08ÅÆ*cascade08ÆÇ *cascade08ÇË*cascade08ËÍ *cascade08ÍÎ*cascade08ÎÏ *cascade08Ï×*cascade08×Ø *cascade08ØÙ*cascade08Ùİ *cascade08İŞ*cascade08Şß *cascade08ßà*cascade08àã *cascade08ãå*cascade08åç *cascade08çò*cascade08òô *cascade08ô÷*cascade08÷ *cascade08’*cascade08’“ *cascade08“•*cascade08•– *cascade08–˜*cascade08˜š *cascade08š›*cascade08›œ *cascade08œ*cascade08¢ *cascade08¢£*cascade08£¦ *cascade08¦§*cascade08§© *cascade08©­*cascade08­® *cascade08®°*cascade08°´ *cascade08´µ*cascade08µ¶ *cascade08¶¹*cascade08¹º *cascade08ºÓ*cascade08ÓÔ *cascade08ÔØ*cascade08Øá *cascade0823file:///Users/danny/APP%20PAGINA%20/images/logo.svg
